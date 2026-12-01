@@ -7,7 +7,6 @@ import {
   User,
   ChevronDown,
   LogOut,
-  Settings,
   Bell,
 } from "lucide-react";
 import logo from "../../assets/images/Logo.png";
@@ -34,42 +33,7 @@ const readStoredCount = (key) => {
   }
 };
 
-// Sample notifications (shown until real ones are saved in localStorage).
-// Delete this array and return [] below when you connect real data.
-const SAMPLE_NOTIFICATIONS = [
-  {
-    id: 1,
-    title: "Order confirmed",
-    message: "Your order #1024 has been placed successfully.",
-    time: "2 min ago",
-    read: false,
-  },
-  {
-    id: 2,
-    title: "New arrivals are here",
-    message: "Check out the latest collection in our shop.",
-    time: "1 hour ago",
-    read: false,
-  },
-];
-
-const readStoredNotifications = () => {
-  try {
-    const raw = localStorage.getItem("hazelNotifications");
-    if (raw === null) return SAMPLE_NOTIFICATIONS;
-    const value = JSON.parse(raw);
-    return Array.isArray(value) ? value : [];
-  } catch (error) {
-    return SAMPLE_NOTIFICATIONS;
-  }
-};
-
-
-const Navbar = ({
-  wishlistCount: wishlistCountProp,
-  cartCount: cartCountProp,
-  notifications: notificationsProp,
-}) => {
+const Navbar = () => {
   const navigate = useNavigate();
   const [loggedInUser, setLoggedInUser] = useState(null);
   const [isUserDropdownOpen, setIsUserDropdownOpen] = useState(false);
@@ -85,8 +49,8 @@ const Navbar = ({
   const [notifications, setNotifications] = useState([]);
   const [isNotificationOpen, setIsNotificationOpen] = useState(false);
   const notificationRef = useRef(null);
-  const [cartCount, setCartCount] = useState(0);
-  const [wishlistCount, setWishlistCount] = useState(0);
+  const [cartCount, setCartCount] = useState(() => readStoredCount("hazelCart"));
+  const [wishlistCount, setWishlistCount] = useState(() => readStoredCount("hazelWishlist"));
 
 
   // const wishlistCount =
@@ -98,46 +62,64 @@ const Navbar = ({
   // ============================================================
   // get Notifications from api
   // ============================================================
-  useEffect(() => { 
-  // ============================================================
-    const fetchNotifications = async () => {
-      try {
-        const data = await getNotifications();
-        // console.log("Fetched notifications:", data);
-        if (data.success) {
-          setNotifications(data?.data);
-        } else {
-          console.warn("Failed to fetch notifications:", data);
-          setNotifications([]);
-        }
-      } catch (error) {
-        console.error("Error fetching notifications:", error);
+  useEffect(() => {
+  let isMounted = true;
+
+  const fetchNotifications = async () => {
+    try {
+      const data = await getNotifications();
+
+      if (isMounted) {
+        setNotifications(
+          data?.success && Array.isArray(data.data)
+            ? data.data
+            : []
+        );
+      }
+    } catch (error) {
+      console.error("Error fetching notifications:", error);
+
+      if (isMounted) {
         setNotifications([]);
       }
-    };
+    }
+  };
 
-    fetchNotifications();
-  }, []);
+  fetchNotifications();
 
-  useEffect(() => {
+  return () => {
+    isMounted = false;
+  };
+}, []);
+
+
+useEffect(() => {
   const handleNavbarUpdate = (event) => {
-    const { cartCount, wishlistCount } = event.detail || {};
+    const detail = event?.detail || {};
 
-    if (cartCount !== undefined) {
-      setCartCount(cartCount);
+    if (detail.cartCount !== undefined) {
+      setCartCount(Number(detail.cartCount) || 0);
     }
 
-    if (wishlistCount !== undefined) {
-      setWishlistCount(wishlistCount);
+    if (detail.wishlistCount !== undefined) {
+      setWishlistCount(Number(detail.wishlistCount) || 0);
     }
+  };
+
+  const handleStorageUpdate = () => {
+    setCartCount(readStoredCount("hazelCart"));
+    setWishlistCount(readStoredCount("hazelWishlist"));
   };
 
   window.addEventListener("hazel:update", handleNavbarUpdate);
+  window.addEventListener("storage", handleStorageUpdate);
 
   return () => {
     window.removeEventListener("hazel:update", handleNavbarUpdate);
+    window.removeEventListener("storage", handleStorageUpdate);
   };
 }, []);
+
 
   
   useEffect(() => {
@@ -190,7 +172,6 @@ useEffect(() => {
     } else {
       setStoredCartCount(readStoredCount("hazelCart"));
     }
-console.log('refresh_notification:',notificationsProp)
     // if (notificationsProp === undefined) {
     //   setNotifications([]);
     // }
@@ -205,14 +186,8 @@ console.log('refresh_notification:',notificationsProp)
     window.removeEventListener("storage", refresh);
     window.removeEventListener("hazel:update", refresh);
   };
-}, [notificationsProp]);
+}, []);
 
-
-  useEffect(() => {
-    if (notificationsProp !== undefined) {
-      setNotifications([]);
-    }
-  }, [notificationsProp]);
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -282,15 +257,17 @@ console.log('refresh_notification:',notificationsProp)
   // ============================================================
 
   const saveNotifications = (updated) => {
-    setNotifications(updated);
-    if (notificationsProp === undefined) {
-      try {
-        localStorage.setItem("hazelNotifications", JSON.stringify(updated));
-      } catch (error) {
-        console.error("Could not save notifications:", error);
-      }
-    }
-  };
+  setNotifications(updated);
+
+  try {
+    localStorage.setItem(
+      "hazelNotifications",
+      JSON.stringify(updated)
+    );
+  } catch (error) {
+    console.error("Could not save notifications:", error);
+  }
+};
 
   const handleNotificationClick = () => {
     setIsUserDropdownOpen(false);

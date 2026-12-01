@@ -38,8 +38,8 @@ export const createAddress = (data) => {
   }
 };
 
-export const getAddresses = (params = {}) =>
-  axiosInstance.get(`${BASE}/all`, { params });
+export const getAddresses = (params = {}, signal) =>
+  axiosInstance.get(`${BASE}/all`, { params, signal });
 
 export const getAddressById = (id) => axiosInstance.get(`${BASE}/${id}`);
 

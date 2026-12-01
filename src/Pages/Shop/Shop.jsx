@@ -72,6 +72,15 @@ const PAGE_SIZE = 24;
 const BACKEND_BASE_URL =
   import.meta.env.VITE_UPLOAD_URL || "http://localhost:5004";
 
+  // Product cache shared between useShopData instances
+const productCache = new Map();
+
+const CACHE_DURATION = 30 * 1000; // 30 seconds
+
+export const clearShopProductCache = () => {
+  productCache.clear();
+};
+
 function useShopData() {
   const location = useLocation();
   const searchParams = new URLSearchParams(location.search);
@@ -100,137 +109,286 @@ function useShopData() {
   const [loadingAPI, setLoadingAPI] = useState(false);
   const [error, setError] = useState(null);
 
+  // useEffect(() => {
+  //   const params = new URLSearchParams(location.search);
+  //   const subCat = params.get("subCategoryId");
+  //   const cat = params.get("categoryId");
+
+  //   const newFilters = {
+  //     subCategoryId: subCat ? [subCat] : undefined,
+  //     category: cat ? [cat] : undefined,
+  //   };
+
+  //   setStagedFilters((prev) => ({ ...prev, ...newFilters }));
+  //   setActiveFilters((prev) => ({ ...prev, ...newFilters }));
+  //   setPage(1);
+  // }, [location.search]);
+
   useEffect(() => {
     const params = new URLSearchParams(location.search);
+
     const subCat = params.get("subCategoryId");
     const cat = params.get("categoryId");
 
-    const newFilters = {
-      subCategoryId: subCat ? [subCat] : undefined,
-      category: cat ? [cat] : undefined,
-    };
+    setStagedFilters((prev) => {
+      const next = { ...prev };
 
-    setStagedFilters((prev) => ({ ...prev, ...newFilters }));
-    setActiveFilters((prev) => ({ ...prev, ...newFilters }));
-    setPage(1);
+      if (subCat) {
+        next.subCategoryId = [subCat];
+      } else {
+        delete next.subCategoryId;
+      }
+
+      if (cat) {
+        next.category = [cat];
+      } else {
+        delete next.category;
+      }
+
+      return JSON.stringify(prev) === JSON.stringify(next)
+        ? prev
+        : next;
+    });
+
+    setActiveFilters((prev) => {
+      const next = { ...prev };
+
+      if (subCat) {
+        next.subCategoryId = [subCat];
+      } else {
+        delete next.subCategoryId;
+      }
+
+      if (cat) {
+        next.category = [cat];
+      } else {
+        delete next.category;
+      }
+
+      return JSON.stringify(prev) === JSON.stringify(next)
+        ? prev
+        : next;
+    });
+
+    setPage((prev) => (prev === 1 ? prev : 1));
   }, [location.search]);
 
-  const fetchProductsFromBackend = useCallback(
-    async (appliedFilters, currentSort, currentPage) => {
-      try {
-        setLoading(true);
-        setError(null);
+const fetchProductsFromBackend = useCallback(
+  async (appliedFilters, currentSort, currentPage, signal) => {
+    const params = new URLSearchParams();
 
-        const params = new URLSearchParams();
-        params.append("page", currentPage);
-        params.append("limit", PAGE_SIZE);
+    params.append("page", currentPage);
+    params.append("limit", PAGE_SIZE);
 
-        if (appliedFilters.subCategoryId?.[0]) {
-          params.append("subCategoryId", appliedFilters.subCategoryId[0]);
-        }
-        if (appliedFilters.category?.[0]) {
-          params.append("categoryId", appliedFilters.category[0]);
-        }
+    if (appliedFilters.subCategoryId?.[0]) {
+      params.append("subCategoryId", appliedFilters.subCategoryId[0]);
+    }
 
-        // Added parameters for size, fabric, and sleeve filters
-        if (appliedFilters.size && appliedFilters.size.length > 0) {
-          params.append("size", appliedFilters.size.join(","));
-        }
-        if (appliedFilters.fabric && appliedFilters.fabric.length > 0) {
-          params.append("fabric", appliedFilters.fabric.join(","));
-        }
-        if (appliedFilters.sleeve && appliedFilters.sleeve.length > 0) {
-          params.append("sleeve", appliedFilters.sleeve.join(","));
-        }
+    if (appliedFilters.category?.[0]) {
+      params.append("categoryId", appliedFilters.category[0]);
+    }
 
-        let effectiveSort = currentSort;
-        if (appliedFilters.price_sort?.[0]) {
-          effectiveSort = appliedFilters.price_sort[0];
-        }
-        params.append("sort", effectiveSort);
+    if (appliedFilters.size?.length > 0) {
+      params.append("size", appliedFilters.size.join(","));
+    }
 
-        const response = await API.get(`/products/all?${params.toString()}`);
-        const rawData = response.data?.data || response.data?.products || [];
-        // Filter active products only
-        const activeProducts = Array.isArray(rawData) ? rawData.filter((p) => p.isActive) : [];
-        // const activeProducts = Array.isArray(rawData) ? rawData : [];
-        const totalCount = response.data?.total || response.data?.totalProducts || activeProducts.length;
-        setTotal(totalCount);
+    if (appliedFilters.fabric?.length > 0) {
+      params.append("fabric", appliedFilters.fabric.join(","));
+    }
 
-        const formatted = activeProducts.map((item, idx) => {
-          const firstVariant = item.variants?.[0] || {};
-          const tumbNailVariant = item.variants?.find((v) => v.thumbnailId) || firstVariant;
-          const rawImage = tumbNailVariant.media?.find((m) => m._id === tumbNailVariant.thumbnailId)?.imageURL || tumbNailVariant.media?.[0]?.imageURL || "";
-          const imageUrl = rawImage.startsWith("http")
-            ? rawImage
-            : `${BACKEND_BASE_URL}${rawImage}`;
+    if (appliedFilters.sleeve?.length > 0) {
+      params.append("sleeve", appliedFilters.sleeve.join(","));
+    }
 
-          const allVariantSizes = [];
-          const allVariantFabrics = [];
-          const allVariantSleeves = [];
+    let effectiveSort = currentSort;
 
-          if (Array.isArray(item.variants)) {
-            item.variants.forEach((v) => {
-              if (v.fabric) allVariantFabrics.push(v.fabric);
-              if (v.sleeveStyle) allVariantSleeves.push(v.sleeveStyle);
-              if (Array.isArray(v.sizes)) {
-                v.sizes.forEach((sz) => {
-                  if (sz.size) allVariantSizes.push(sz.size);
-                });
-              }
-              if (v.size) allVariantSizes.push(v.size);
-            });
-          }
+    if (appliedFilters.price_sort?.[0]) {
+      effectiveSort = appliedFilters.price_sort[0];
+    }
 
-          return {
-            id: item._id || idx,
-            name: item.name || "Exclusive Item",
-            subtitle: firstVariant.fabric
-              ? `${firstVariant.fabric} Hand Block Print`
-              : "Cambric Cotton • Hand Block Print",
-            rating: item.rating || 4.2,
-            price: Number(firstVariant.price || item.price || 1299),
-            discountPrice: Number(firstVariant.discountPrice || 0),
-            image: rawImage ? imageUrl : "",
-            categoryId: item.categoryId?._id || item.categoryId || null,
-            sizes: [...new Set(allVariantSizes)],
-            fabrics: [...new Set(allVariantFabrics)],
-            sleeves: [...new Set(allVariantSleeves)],
-          };
-        });
+    params.append("sort", effectiveSort);
 
-        setProducts(formatted);
-      } catch (err) {
-        setError("Failed to load products from server.");
-      } finally {
+    // Unique cache key for each filter/sort/page combination
+    const cacheKey = params.toString();
+
+    try {
+      setError(null);
+
+      // Check cache first
+      const cached = productCache.get(cacheKey);
+
+      if (cached && Date.now() - cached.timestamp < CACHE_DURATION) {
+        setProducts(cached.products);
+        setTotal(cached.total);
         setLoading(false);
+        setLoadingAPI(false);
+        return;
       }
-    },
-    []
-  );
+
+      setLoading(true);
+      setLoadingAPI(true);
+
+      const response = await API.get(
+        `/products/all?${params.toString()}`,
+        { signal }
+      );
+
+      const rawData =
+        response.data?.data ||
+        response.data?.products ||
+        [];
+
+      const activeProducts = Array.isArray(rawData)
+        ? rawData.filter((p) => p.isActive)
+        : [];
+
+      const totalCount =
+        response.data?.total ||
+        response.data?.totalProducts ||
+        activeProducts.length;
+
+      const formatted = activeProducts.map((item, idx) => {
+        const firstVariant = item.variants?.[0] || {};
+
+        const thumbnailVariant =
+          item.variants?.find((v) => v.thumbnailId) ||
+          firstVariant;
+
+        const rawImage =
+          thumbnailVariant.media?.find(
+            (m) => m._id === thumbnailVariant.thumbnailId
+          )?.imageURL ||
+          thumbnailVariant.media?.[0]?.imageURL ||
+          "";
+
+        const imageUrl = rawImage.startsWith("http")
+          ? rawImage
+          : `${BACKEND_BASE_URL}${rawImage}`;
+
+        const allVariantSizes = [];
+        const allVariantFabrics = [];
+        const allVariantSleeves = [];
+
+        if (Array.isArray(item.variants)) {
+          item.variants.forEach((variant) => {
+            if (variant.fabric) {
+              allVariantFabrics.push(variant.fabric);
+            }
+
+            if (variant.sleeveStyle) {
+              allVariantSleeves.push(variant.sleeveStyle);
+            }
+
+            if (Array.isArray(variant.sizes)) {
+              variant.sizes.forEach((size) => {
+                if (size.size) {
+                  allVariantSizes.push(size.size);
+                }
+              });
+            }
+
+            if (variant.size) {
+              allVariantSizes.push(variant.size);
+            }
+          });
+        }
+
+        return {
+          id: item._id || idx,
+          name: item.name || "Exclusive Item",
+          subtitle: firstVariant.fabric
+            ? `${firstVariant.fabric} Hand Block Print`
+            : "Cambric Cotton • Hand Block Print",
+          rating: item.rating || 4.2,
+          price: Number(firstVariant.price || item.price || 1299),
+          discountPrice: Number(firstVariant.discountPrice || 0),
+          image: rawImage ? imageUrl : "",
+          categoryId:
+            item.categoryId?._id || item.categoryId || null,
+          sizes: [...new Set(allVariantSizes)],
+          fabrics: [...new Set(allVariantFabrics)],
+          sleeves: [...new Set(allVariantSleeves)],
+        };
+      });
+
+      // Save successful response in cache
+      productCache.set(cacheKey, {
+        products: formatted,
+        total: totalCount,
+        timestamp: Date.now(),
+      });
+
+      setProducts(formatted);
+      setTotal(totalCount);
+
+    } catch (err) {
+      // Ignore cancelled requests
+      if (
+        err.name === "CanceledError" ||
+        err.code === "ERR_CANCELED"
+      ) {
+        return;
+      }
+
+      console.error("Product fetching error:", err);
+
+      setError("Failed to load products from server.");
+
+    } finally {
+      if (!signal?.aborted) {
+        setLoading(false);
+        setLoadingAPI(false);
+      }
+    }
+  },
+  []
+);
+
 
   // useEffect(() => {
   //   fetchProductsFromBackend(activeFilters, sort, page);
   // }, [activeFilters, sort, page, fetchProductsFromBackend]);
 
 
-useEffect(() => {
-  const fetchProducts = async () => {
-    setLoading(true);
-    setLoadingAPI(true);
+// useEffect(() => {
+//   const fetchProducts = async () => {
+//     setLoading(true);
+//     setLoadingAPI(true);
 
-    try {
-      await fetchProductsFromBackend(activeFilters, sort, page);
-    } catch (error) {
-      console.error("Error fetching products:", error);
-    } finally {
-      setLoading(false);
-      setLoadingAPI(false);
-    }
-  };
+//     try {
+//       await fetchProductsFromBackend(activeFilters, sort, page);
+//     } catch (error) {
+//       console.error("Error fetching products:", error);
+//     } finally {
+//       setLoading(false);
+//       setLoadingAPI(false);
+//     }
+//   };
 
-  fetchProducts();
-}, [activeFilters, sort, page, fetchProductsFromBackend]);
+//   fetchProducts();
+// }, [activeFilters, sort, page, fetchProductsFromBackend]);
+
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    fetchProductsFromBackend(
+      activeFilters,
+      sort,
+      page,
+      controller.signal
+    );
+
+    return () => {
+      controller.abort();
+    };
+  }, [
+    activeFilters,
+    sort,
+    page,
+    fetchProductsFromBackend,
+  ]);
+
 
   const toggleStagedCheckbox = useCallback((key, value) => {
     setStagedFilters((prev) => {
@@ -275,6 +433,7 @@ useEffect(() => {
     toggleStagedCheckbox,
     applyFilters,
     clearAll,
+    loadingAPI,
   };
 }
 
@@ -886,3 +1045,4 @@ useEffect(() => {
     </div>
   );
 }
+

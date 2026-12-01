@@ -233,6 +233,52 @@
   white-space: nowrap;
 }
 
+.new-arrivals-skeleton {
+  animation: newArrivalsPulse 1.3s ease-in-out infinite;
+}
+
+.skeleton-main-image {
+  width: 100%;
+  min-height: 350px;
+  background: #eeeeee;
+  border-radius: 12px;
+}
+
+.skeleton-details {
+  padding: 20px;
+}
+
+.skeleton-line {
+  height: 16px;
+  width: 85%;
+  margin: 18px 0;
+  border-radius: 5px;
+  background: #eeeeee;
+}
+
+.skeleton-line.short {
+  width: 50%;
+}
+
+.no-image-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #5A1827;
+}
+
+@keyframes newArrivalsPulse {
+  0%, 100% {
+    opacity: 0.55;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
 /* ================= SMALL LAPTOP / LARGE TABLET ================= */
 
 @media screen and (max-width: 1200px) {

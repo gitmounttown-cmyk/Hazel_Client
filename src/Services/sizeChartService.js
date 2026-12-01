@@ -10,8 +10,8 @@ export const getSizeChartById = (id) => {
   return axiosInstance.get(`${BASE}/${id}`);
 };
 
-export const getSizeChartByProductId = (productId) => {
-  return axiosInstance.get(`${BASE}/product/${productId}`);
+export const getSizeChartByProductId = (productId, signal) => {
+  return axiosInstance.get(`${BASE}/product/${productId}`, { signal });
 };
 
 export const createSizeChart = (formData) => {

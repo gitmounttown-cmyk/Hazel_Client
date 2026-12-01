@@ -10,8 +10,10 @@ export const getProducts = (params = {}) => {
 
 // GET PRODUCT BY ID
 // GET /api/products/:productId
-export const getProductById = (productId) => {
-  return axiosInstance.get(`${BASE}/${productId}`);
+export const getProductById = (productId, signal) => {
+  return axiosInstance.get(`${BASE}/${productId}`, {
+    signal
+  });
 };
 
 // CREATE PRODUCT

@@ -11,6 +11,7 @@ import VideoForm from "./VideoForm";
 import "./Video.css";
 import { useMemo } from "react";
 import { useAdminSearch } from "../../../context/AdminSearchContext";
+import { clearVideosCache } from "../../../components/Videos/Videos";
 
 const Video = () => {
   const [videos, setVideos] = useState([]);
@@ -137,7 +138,7 @@ const Video = () => {
   const handleFormSuccess = () => {
     setEditingVideo(null);
     setShowForm(false);
-
+    clearVideosCache(); // Clear the cache to ensure fresh data is fetched
     fetchVideos();
   };
 
