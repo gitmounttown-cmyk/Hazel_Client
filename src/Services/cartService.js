@@ -40,11 +40,12 @@ export const addToCart = async (cartItem) => {
   }
 };
 
-export const getCart = async () => {
+export const getCart = async (signal) => {
   try {
     const { isGuest, guestId } = getWishlistOwner();
 
     const response = await axiosInstance.get("/cart/all", {
+      signal,
       params: {
         ...(isGuest && { guestId }),
       },

@@ -125,7 +125,7 @@ export const clearWishlist = () => {
 // CHECK WISHLIST
 // ============================================================
 
-export const checkWishlist = (productId) => {
+export const checkWishlist = (productId, signal) => {
   const { isGuest, guestId } = getWishlistOwner();
 
   if (isGuest) {
@@ -133,6 +133,7 @@ export const checkWishlist = (productId) => {
       params: {
         guestId,
       },
+      signal,
     });
   }
 

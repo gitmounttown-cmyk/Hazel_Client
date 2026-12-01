@@ -7,6 +7,7 @@ import CategoryForm from "./CategoryForm";
 import "./categoryList.css";
 import { useMemo } from "react";
 import { useAdminSearch } from "../../../../context/AdminSearchContext";
+import { clearCategoryCache } from "../../../../components/ShopByCategory/ShopByCategory";
 
 const IMAGE_BASE_URL = import.meta.env.VITE_UPLOAD_URL;
 
@@ -96,6 +97,7 @@ const filteredCategories = useMemo(() => {
 
   // Call this instead of fetchCategories() directly after create/update/delete
   const refresh = useCallback(() => {
+    clearCategoryCache();
     setRefreshKey((k) => k + 1);
   }, []);
 

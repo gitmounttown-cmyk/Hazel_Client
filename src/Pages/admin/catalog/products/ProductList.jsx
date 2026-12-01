@@ -5,6 +5,7 @@ import "./productList.css";
 import { useMemo } from "react";
 import { useAdminSearch } from "../../../../context/AdminSearchContext";
 import defaultImage from "../../../../../public/defaultimage.png"; // Import the default image
+import { clearShopProductCache } from "../../../Shop/Shop";
 
 const getImageUrl = (imagePath) => {
   if (!imagePath) return "";
@@ -173,6 +174,7 @@ const filteredProducts = useMemo(() => {
     }
     try {
       await deleteProduct(id);
+      clearShopProductCache();
       refresh();
     } catch (err) {
       alert(err?.response?.data?.message || "Failed to delete product");
@@ -235,6 +237,7 @@ const filteredProducts = useMemo(() => {
           onSuccess={() => {
             setShowForm(false);
             setEditingProduct(null);
+            clearShopProductCache();
             refresh();
           }}
         />

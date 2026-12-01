@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { Outlet } from "react-router-dom";
 import Navbar from "../Components/Navbar/Navbar"; // adjust path
 import Footer from "../Components/Footer/Footer";
@@ -9,8 +10,17 @@ const UserLayout = () => {
       <Navbar />
 
       <ScrollToTop />
+
       <main className="user-main-content">
-        <Outlet />
+        <Suspense
+          fallback={
+            <div className="route-loading">
+              Loading page...
+            </div>
+          }
+        >
+          <Outlet />
+        </Suspense>
       </main>
 
       <Footer />

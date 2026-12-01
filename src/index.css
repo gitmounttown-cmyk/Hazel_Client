@@ -27,6 +27,15 @@ h1, h2, h3, .serif-font {
   font-family: 'Playfair Display', serif;
 }
 
+.route-loading {
+  min-height: 50vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 15px;
+  color: #777;
+}
+
 /* .custom-toast {
   display: flex;
   align-items: center;

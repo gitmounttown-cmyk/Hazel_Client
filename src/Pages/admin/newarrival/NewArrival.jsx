@@ -6,6 +6,7 @@ import {
 import { getProducts } from "../../../Services/productService";
 
 import NewArrivalForm from "./NewArrivalForm";
+import { clearNewArrivalsCache } from "../../../components/NewArrivals/NewArrivals";
 
 import "./NewArrival.css";
 
@@ -104,7 +105,7 @@ const NewArrival = () => {
   const handleFormSuccess = async () => {
     setEditingArrival(null);
     setShowForm(false);
-
+    clearNewArrivalsCache(); // Clear the cache to ensure fresh data is fetched
     await fetchNewArrivals();
   };
 

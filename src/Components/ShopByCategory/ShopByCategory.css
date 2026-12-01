@@ -167,6 +167,34 @@
   opacity: 0.7;
 }
 
+.category-skeleton {
+  pointer-events: none;
+}
+
+.skeleton-image {
+  background: #eeeeee;
+  animation: categoryPulse 1.3s ease-in-out infinite;
+}
+
+.skeleton-title {
+  height: 16px;
+  width: 70%;
+  margin: 12px auto;
+  border-radius: 5px;
+  background: #eeeeee;
+  animation: categoryPulse 1.3s ease-in-out infinite;
+}
+
+@keyframes categoryPulse {
+  0%, 100% {
+    opacity: 0.55;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
 @media screen and (max-width: 1024px) {
   .section-heading {
     font-size: 2.3rem;

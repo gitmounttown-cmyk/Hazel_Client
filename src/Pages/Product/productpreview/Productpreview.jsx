@@ -14,18 +14,6 @@ import defaultProductImage from "../../../../public/defaultimage.png";
 
 /* ---------- real image assets ---------- */
 import mainPhoto from "../../../assets/Trending/img2.png";
-import thumb1 from "../../../assets/Trending/img1.png";
-import thumb2 from "../../../assets/Trending/img2.png";
-import thumb3 from "../../../assets/Trending/img3.png";
-import thumb4 from "../../../assets/Trending/img4.png";
-import thumb5 from "../../../assets/Trending/img5.png";
-import thumb6 from "../../../assets/Trending/img2.png";
-import thumb7 from "../../../assets/Trending/img2.png";
-import thumb8 from "../../../assets/Trending/img2.png";
-import reviewPhoto1 from "../../../assets/Trending/img1.png";
-import reviewPhoto2 from "../../../assets/Trending/img2.png";
-import reviewPhoto3 from "../../../assets/Trending/img3.png";
-import relatedPhoto from "../../../assets/Trending/img4.png";
 import { getProductById, getProducts } from "../../../services/productService";
 import toast from "react-hot-toast";
 import { getProductReviews, createReview } from "../../../Services/reviewService"; // ✅ Fixed: Imported public getProductReviews instead of admin getAllReviews
@@ -268,25 +256,38 @@ export default function ProductPage() {
     return () => clearInterval(timer);
   }, []);
 
+
   useEffect(() => {
-    const fetchCartItems = async () => {
-      try {
-        const response = await getCart();
-        const cart = response?.data?.cart || response?.cart;
-        const items = cart?.items || [];
-        setCartItems(items);
-        // Update the navbar counts after fetching the cart
-        const cartCount = cart?.totalItems || 0;
-        // console.log("Fetched cart items:", items, "Cart count:", cartCount);
-        updateNavbarCounts({
-          cartCount: cartCount,
-        });
-      } catch (error) {
+  const controller = new AbortController();
+
+  const fetchCartItems = async () => {
+    try {
+      const response = await getCart(controller.signal);
+
+      if (controller.signal.aborted) return;
+
+      const cart = response?.data?.cart || response?.cart;
+      const items = cart?.items || [];
+
+      setCartItems(items);
+
+      updateNavbarCounts({
+        cartCount: cart?.totalItems || 0,
+      });
+    } catch (error) {
+      if (
+        error.name !== "CanceledError" &&
+        error.code !== "ERR_CANCELED"
+      ) {
         console.error("Error fetching cart items:", error);
       }
-    };
-    fetchCartItems();
-  }, []);
+    }
+  };
+
+  fetchCartItems();
+
+  return () => controller.abort();
+}, []);
 
   // useEffect(() => {
   //   getProductById(id)
@@ -302,78 +303,139 @@ export default function ProductPage() {
   // }, [id]);
 
 
-useEffect(() => {
-  const fetchProductDetails = async () => {
-    setLoading(true);
-    setLoadingAPI(true);
-    try {
-      const response = await getProductById(id);
+  useEffect(() => {
+    const controller = new AbortController();
 
-      setProductDetails(response?.data?.data);
+    const fetchProductDetails = async () => {
+      setLoading(true);
+      setLoadingAPI(true);
 
-      if (response?.data?.data?.relatedProducts?.length > 0) {
-        setRelatedProducts(response.data.data.relatedProducts);
-      } else {
+      setProductDetails(null);
+      setRelatedProducts([]);
+
+      try {
+        const response = await getProductById(
+          id,
+          controller.signal
+        );
+
+        const product = response?.data?.data;
+
+        setProductDetails(product || null);
+        setRelatedProducts(product?.relatedProducts || []);
+
+      } catch (error) {
+        if (error.name === "CanceledError" || error.code === "ERR_CANCELED") {
+          return;
+        }
+
+        console.error("Error fetching product details:", error);
+
+        setProductDetails(null);
         setRelatedProducts([]);
-      }
-    } catch (error) {
-      console.error("Error fetching product details:", error);
-    } finally {
-      setLoading(false);
-      setLoadingAPI(false);
-    }
-  };
 
-  fetchProductDetails();
-}, [id]);
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+          setLoadingAPI(false);
+        }
+      }
+    };
+
+    if (id) {
+      fetchProductDetails();
+    }
+
+    return () => {
+      controller.abort();
+    };
+  }, [id]);
+
 
   useEffect(() => {
-    // Only show size chart if product exists
-    if (!productDetails?._id) {
+    const productId = productDetails?._id;
+
+    if (!productId) {
       setSizeChart(null);
       return;
     }
 
+    const controller = new AbortController();
+
     const fetchChart = async () => {
       try {
-        const res = await getSizeChartByProductId(productDetails._id);
+        const res = await getSizeChartByProductId(
+          productId,
+          controller.signal
+        );
+
+        if (controller.signal.aborted) return;
+
         if (res?.data?.canShow && res?.data?.data) {
           setSizeChart(res.data.data);
         } else {
           setSizeChart(null);
         }
       } catch (err) {
-        console.warn("Size chart not available for this product:", err.message);
-        setSizeChart(null);
+        if (
+          err.name !== "CanceledError" &&
+          err.code !== "ERR_CANCELED"
+        ) {
+          console.warn(
+            "Size chart not available for this product:",
+            err.message
+          );
+          setSizeChart(null);
+        }
       }
     };
 
     fetchChart();
-  }, [productDetails]);
+
+    return () => controller.abort();
+  }, [productDetails?._id]);
+
 
   useEffect(() => {
-    if (!id) return;
+    if (!id) {
+      setWishlisted(false);
+      return;
+    }
+
+    const controller = new AbortController();
+
     const checkProductWishlist = async () => {
       try {
-        const response = await checkWishlist(id);
-        // console.log("CHECK WISHLIST RESPONSE:", response);
+        const response = await checkWishlist(
+          id,
+          controller.signal
+        );
+
+        if (controller.signal.aborted) return;
+
         setWishlisted(
           response?.data?.isWishlisted ??
-            response?.data?.wishlisted ??
-            response?.data?.data?.isWishlisted ??
-            false
+          response?.data?.wishlisted ??
+          response?.data?.data?.isWishlisted ??
+          false
         );
-        // Update the navbar counts after checking the wishlist
-        const wishlistCount = response?.data?.wishlistCount || 0;
-        // console.log("CHECK WISHLIST COUNT:", wishlistCount);
+
         updateNavbarCounts({
-          wishlistCount: wishlistCount
+          wishlistCount: response?.data?.wishlistCount || 0,
         });
       } catch (error) {
-        console.error("CHECK WISHLIST ERROR:", error);
+        if (
+          error.name !== "CanceledError" &&
+          error.code !== "ERR_CANCELED"
+        ) {
+          console.error("CHECK WISHLIST ERROR:", error);
+        }
       }
     };
+
     checkProductWishlist();
+
+    return () => controller.abort();
   }, [id]);
 
   const handleRelatedWishlist = async (e, productId) => {
@@ -414,48 +476,113 @@ useEffect(() => {
     }
   };
 
+
   useEffect(() => {
-    if (!productDetails?.variants?.length) {
+    const variants = productDetails?.variants || [];
+
+    if (!variants.length) {
       setVariantMedia([]);
+      setActiveThumb(0);
       return;
     }
-    const images = productDetails.variants.flatMap((variant) => {
-      if (!variant.media?.length) return [];
-      return variant.media.map((mediaItem) => mediaItem.imageURL);
-    });
+
+    const images = variants.flatMap((variant) =>
+      (variant.media || []).map((mediaItem) => mediaItem.imageURL)
+    );
+
     const uniqueImages = [...new Set(images)];
-    //get media index use thumbnailId
-     const thumbnailMediaIndex = productDetails.variants.flatMap((variant) => variant.media?.map((mediaItem, index) => ({ mediaItem, index }))).find(({ mediaItem }) => mediaItem._id === productDetails.variants.find(v => v.thumbnailId)?.thumbnailId)?.index;
-     console.log("Thumbnail media for product", productDetails._id, ":", thumbnailMediaIndex);
-     setActiveThumb(thumbnailMediaIndex ?? 0);
+
+    const thumbnailId = variants.find(
+      (variant) => variant.thumbnailId
+    )?.thumbnailId;
+
+    const thumbnailMedia = variants
+      .flatMap((variant) => variant.media || [])
+      .find(
+        (mediaItem) =>
+          String(mediaItem._id) === String(thumbnailId)
+      );
+
+    const thumbnailIndex = thumbnailMedia
+      ? uniqueImages.indexOf(thumbnailMedia.imageURL)
+      : 0;
+
     setVariantMedia(uniqueImages);
+    setActiveThumb(thumbnailIndex >= 0 ? thumbnailIndex : 0);
   }, [productDetails]);
 
   // ✅ Fixed: Replaced unauthorized getAllReviews() with public getProductReviews(id)
-  useEffect(() => {
-    if (!id) return;
-    getProductReviews(id)
-      .then((response) => {
-        const productReviews = response?.data?.data || response?.data || [];
-        setReviews(productReviews);
-      })
-      .catch((error) => {
-        console.error("Error fetching product reviews:", error);
-      });
-  }, [id]);
 
   useEffect(() => {
-    if (userId) {
-      getAddresses()
-        .then((response) => {
-          const addresses = response?.data?.addresses || [];
-          const userDefaultAddress = addresses.find((addr) => addr.isDefault);
-          setUserDeliveryAddress(userDefaultAddress || null);
-        })
-        .catch((error) => {
-          console.error("Error fetching user addresses:", error);
-        });
+    if (!id) {
+      setReviews([]);
+      return;
     }
+
+    const controller = new AbortController();
+
+    const fetchReviews = async () => {
+      try {
+        const response = await getProductReviews(
+          id,
+          controller.signal
+        );
+
+        if (controller.signal.aborted) return;
+
+        const productReviews =
+          response?.data?.data || response?.data || [];
+
+        setReviews(productReviews);
+      } catch (error) {
+        if (
+          error.name !== "CanceledError" &&
+          error.code !== "ERR_CANCELED"
+        ) {
+          console.error("Error fetching product reviews:", error);
+        }
+      }
+    };
+
+    fetchReviews();
+
+    return () => controller.abort();
+  }, [id]);
+
+
+  useEffect(() => {
+    if (!userId) {
+      setUserDeliveryAddress(null);
+      return;
+    }
+
+    const controller = new AbortController();
+
+    const fetchAddresses = async () => {
+      try {
+        const response = await getAddresses({}, controller.signal);
+
+        if (controller.signal.aborted) return;
+
+        const addresses = response?.data?.addresses || [];
+        const userDefaultAddress = addresses.find(
+          (addr) => addr.isDefault
+        );
+
+        setUserDeliveryAddress(userDefaultAddress || null);
+      } catch (error) {
+        if (
+          error.name !== "CanceledError" &&
+          error.code !== "ERR_CANCELED"
+        ) {
+          console.error("Error fetching user addresses:", error);
+        }
+      }
+    };
+
+    fetchAddresses();
+
+    return () => controller.abort();
   }, [userId]);
 
   const COLOR_KEYWORDS = [
@@ -526,14 +653,17 @@ useEffect(() => {
   const maxQty = selectedSize?.stockQuantity || 0;
 
   useEffect(() => {
-    const firstAvailableSize = SIZES.find((size) => !size.disabled);
+    const firstAvailableSize = SIZES.find(
+      (size) => !size.disabled
+    );
+
     if (firstAvailableSize) {
       setActiveSize(firstAvailableSize.id);
-      setQty(1);
     } else {
       setActiveSize(null);
-      setQty(1);
     }
+
+    setQty(1);
   }, [productDetails]);
 
   const selectedVariant =
