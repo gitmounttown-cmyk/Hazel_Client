@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useLocation } from "react-router-dom";
-import API from "../../utils/api";
+import axiosInstance from "../../api/axiosInstance";
 
 const VisitorTracker = () => {
   const location = useLocation();
@@ -48,7 +48,7 @@ const VisitorTracker = () => {
         else if (/firefox|fxios/i.test(ua)) browser = "Firefox";
         else if (/safari/i.test(ua) && !/chrome/i.test(ua)) browser = "Safari";
 
-        await API.post("/visitors/track", {
+        await axiosInstance.post("/visitors/track", {
           sessionId,
           guestId,
           path: location.pathname + location.search,

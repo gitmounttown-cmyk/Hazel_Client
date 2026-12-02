@@ -15,7 +15,7 @@ const Home = () => {
       <ShopByCategory />
       <Suspense fallback={<Loader show={true} />}>
       <Videos />
-      <TrendingProducts />
+      {/* <TrendingProducts /> */}
       {/* <DailyUsageBanner /> */}
       <NewArrivals />
       {/* <FestivalBanner /> */}
