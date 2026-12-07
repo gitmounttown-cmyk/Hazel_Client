@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import axiosInstance from "../../api/axiosInstance";
 import "./CategoryProducts.css";
@@ -11,16 +11,44 @@ const BACKEND_BASE_URL =
 const categoryProductCache = new Map();
 
 const CACHE_DURATION = 5 * 60 * 1000;
-const PRODUCT_LIMIT = 4;
+const PRODUCT_LIMIT = 24;
 
 const CategoryProducts = ({ category }) => {
+    // console.log("CategoryProducts component rendered for category:", category);
   const navigate = useNavigate();
 
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
+  const sectionRef = useRef(null);
+  const containerRef = useRef(null);
+  const [sectionVisible, setSectionVisible] = useState(false);
 
   useEffect(() => {
-    if (!category?._id) return;
+  const section = sectionRef.current;
+
+  if (!section) return;
+
+  const observer = new IntersectionObserver(
+    ([entry]) => {
+      if (entry.isIntersecting) {
+        setSectionVisible(true);
+        observer.disconnect();
+      }
+    },
+    {
+      rootMargin: "300px 0px",
+      threshold: 0,
+    }
+  );
+
+  observer.observe(section);
+
+  return () => observer.disconnect();
+}, []);
+
+  useEffect(() => {
+// console.log(`Fetching products for category: ${category?._id}`, sectionVisible);
+  if (!category?._id || !sectionVisible) return;
 
     const controller = new AbortController();
 
@@ -47,10 +75,15 @@ const CategoryProducts = ({ category }) => {
           sort: "recommended",
         });
 
-        const response = await axiosInstance.get(
-          `/products/all?${params.toString()}`,
-          { signal: controller.signal }
-        );
+        // const response = await axiosInstance.get(
+        //   `/products/all?${params.toString()}`,
+        //   { signal: controller.signal }
+        // );
+
+          const response = await axiosInstance.get(
+              `/products/shop/all?${params.toString()}`,
+              { signal: controller.signal }
+          );
 
         const rawData =
           response.data?.data ||
@@ -58,7 +91,7 @@ const CategoryProducts = ({ category }) => {
           [];
 
         const formatted = (Array.isArray(rawData) ? rawData : [])
-          .filter((item) => item.isActive)
+        //   .filter((item) => item.isActive)
           .map((item) => {
             const firstVariant = item.variants?.[0] || {};
 
@@ -96,7 +129,7 @@ const CategoryProducts = ({ category }) => {
             products: formatted,
             timestamp: Date.now(),
           });
-
+// console.log(`Fetched and cached products for category: ${category.name}`, formatted);
           setProducts(formatted);
         }
       } catch (error) {
@@ -119,97 +152,306 @@ const CategoryProducts = ({ category }) => {
     fetchCategoryProducts();
 
     return () => controller.abort();
-  }, [category?._id, category?.name]);
+  }, [category?._id, category?.name, sectionVisible]);
 
-  if (!loading && products.length === 0) {
-    return null;
+//   if (!loading && products.length === 0) {
+//     return null;
+//   }
+
+  const scrollSlide = (direction) => {
+  if (containerRef.current) {
+    containerRef.current.scrollBy({
+      left: direction === "left" ? -320 : 320,
+      behavior: "smooth",
+    });
   }
+};
+// console.log("Rendering CategoryProducts for:", category.name, "with products:", products);
+//   return (
+//     <section className="category-products-section" ref={sectionRef}>
+//       <div className="category-products-header">
+//         <h2>{category.name}</h2>
+
+//         <button
+//           type="button"
+//           onClick={() =>
+//             navigate(`/shop?categoryId=${category._id}`)
+//           }
+//         >
+//           View All <span>→</span>
+//         </button>
+//       </div>
+
+//       {/* <div className="category-products-grid">
+//         {loading
+//           ? Array.from({ length: PRODUCT_LIMIT }).map((_, index) => (
+//               <div
+//                 className="category-product-skeleton"
+//                 key={index}
+//               >
+//                 <div className="category-product-skeleton-image" />
+//                 <div className="category-product-skeleton-line" />
+//                 <div className="category-product-skeleton-line short" />
+//               </div>
+//             ))
+//           : products.map((product) => (
+//               <article
+//                 className="category-product-card"
+//                 key={product.id}
+//                 onClick={() =>
+//                   navigate(`/product/${product.id}`)
+//                 }
+//               >
+//                 <div className="category-product-image">
+//                   {product.image ? (
+//                     <img
+//                       src={product.image}
+//                       alt={product.name}
+//                       loading="lazy"
+//                       decoding="async"
+//                     />
+//                   ) : (
+//                     <div className="category-product-no-image">
+//                       No Image Available
+//                     </div>
+//                   )}
+//                 </div>
+
+//                 <div className="category-product-info">
+//                   <h3 title={product.name}>{product.name}</h3>
+
+//                   {product.subtitle && (
+//                     <p>{product.subtitle}</p>
+//                   )}
+
+//                   {product.rating > 0 && (
+//                     <span className="category-product-rating">
+//                       {product.rating} ★
+//                     </span>
+//                   )}
+
+//                   <div className="category-product-price">
+//                     {product.discountPrice > 0 ? (
+//                       <>
+//                         <strong>
+//                           ₹{product.discountPrice.toLocaleString("en-IN")}
+//                         </strong>
+//                         <del>
+//                           ₹{product.price.toLocaleString("en-IN")}
+//                         </del>
+//                       </>
+//                     ) : (
+//                       <strong>
+//                         ₹{product.price.toLocaleString("en-IN")}
+//                       </strong>
+//                     )}
+//                   </div>
+//                 </div>
+//               </article>
+//             ))}
+//       </div> */}
+
+//           <div className="category-products-carousel">
+
+//               <button
+//                   className="carousel-btn prev-btn"
+//                   onClick={() => scrollSlide("left")}
+//               >
+//                   &#10094;
+//               </button>
+
+//               <div
+//                   className="category-products-grid"
+//                   ref={containerRef}
+//               >
+//                   {products.map((product) => (
+//       <article
+//                 className="category-product-card"
+//                 key={product.id}
+//                 onClick={() =>
+//                   navigate(`/product/${product.id}`)
+//                 }
+//               >
+//                 <div className="category-product-image">
+//                   {product.image ? (
+//                     <img
+//                       src={product.image}
+//                       alt={product.name}
+//                       loading="lazy"
+//                       decoding="async"
+//                     />
+//                   ) : (
+//                     <div className="category-product-no-image">
+//                       No Image Available
+//                     </div>
+//                   )}
+//                 </div>
+
+//                 <div className="category-product-info">
+//                   <h3 title={product.name}>{product.name}</h3>
+
+//                   {product.subtitle && (
+//                     <p>{product.subtitle}</p>
+//                   )}
+
+//                   {product.rating > 0 && (
+//                     <span className="category-product-rating">
+//                       {product.rating} ★
+//                     </span>
+//                   )}
+
+//                   <div className="category-product-price">
+//                     {product.discountPrice > 0 ? (
+//                       <>
+//                         <strong>
+//                           ₹{product.discountPrice.toLocaleString("en-IN")}
+//                         </strong>
+//                         <del>
+//                           ₹{product.price.toLocaleString("en-IN")}
+//                         </del>
+//                       </>
+//                     ) : (
+//                       <strong>
+//                         ₹{product.price.toLocaleString("en-IN")}
+//                       </strong>
+//                     )}
+//                   </div>
+//                 </div>
+//               </article>
+//     ))}
+//               </div>
+
+//               <button
+//                   className="carousel-btn next-btn"
+//                   onClick={() => scrollSlide("right")}
+//               >
+//                   &#10095;
+//               </button>
+
+//           </div>
+//     </section>
+//   );
 
   return (
-    <section className="category-products-section">
-      <div className="category-products-header">
-        <h2>{category.name}</h2>
+    <section
+      className="category-products-section"
+      ref={sectionRef}
+    >
+      {!loading && products.length === 0 ? null : (
+        <>
+          <div className="category-products-header">
+            <h2>{category.name}</h2>
 
-        <button
-          type="button"
-          onClick={() =>
-            navigate(`/shop?categoryId=${category._id}`)
-          }
-        >
-          View All <span>→</span>
-        </button>
-      </div>
+            <button
+              type="button"
+              onClick={() =>
+                navigate(`/shop?categoryId=${category._id}`)
+              }
+            >
+              View All <span>→</span>
+            </button>
+          </div>
 
-      <div className="category-products-grid">
-        {loading
-          ? Array.from({ length: PRODUCT_LIMIT }).map((_, index) => (
-              <div
-                className="category-product-skeleton"
-                key={index}
-              >
-                <div className="category-product-skeleton-image" />
-                <div className="category-product-skeleton-line" />
-                <div className="category-product-skeleton-line short" />
-              </div>
-            ))
-          : products.map((product) => (
-              <article
-                className="category-product-card"
-                key={product.id}
-                onClick={() =>
-                  navigate(`/product/${product.id}`)
-                }
-              >
-                <div className="category-product-image">
-                  {product.image ? (
-                    <img
-                      src={product.image}
-                      alt={product.name}
-                      loading="lazy"
-                      decoding="async"
-                    />
-                  ) : (
-                    <div className="category-product-no-image">
-                      No Image Available
-                    </div>
-                  )}
-                </div>
+          <div className="category-products-carousel">
+            <button
+              type="button"
+              className="category-carousel-btn prev-btn"
+              onClick={() => scrollSlide("left")}
+              aria-label="Previous products"
+            >
+              &#10094;
+            </button>
 
-                <div className="category-product-info">
-                  <h3 title={product.name}>{product.name}</h3>
+            <div
+              className="category-products-grid"
+              ref={containerRef}
+            >
+              {loading
+                ? Array.from({ length: PRODUCT_LIMIT }).map(
+                    (_, index) => (
+                      <div
+                        className="category-product-skeleton"
+                        key={index}
+                      >
+                        <div className="category-product-skeleton-image" />
+                        <div className="category-product-skeleton-line" />
+                        <div className="category-product-skeleton-line short" />
+                      </div>
+                    )
+                  )
+                : products.map((product) => (
+                    <article
+                      className="category-product-card"
+                      key={product.id}
+                      onClick={() =>
+                        navigate(`/product/${product.id}`)
+                      }
+                    >
+                      <div className="category-product-image">
+                        {product.image ? (
+                          <img
+                            src={product.image}
+                            alt={product.name}
+                            loading="lazy"
+                            decoding="async"
+                          />
+                        ) : (
+                          <div className="category-product-no-image">
+                            No Image Available
+                          </div>
+                        )}
+                      </div>
 
-                  {product.subtitle && (
-                    <p>{product.subtitle}</p>
-                  )}
+                      <div className="category-product-info">
+                        <h3 title={product.name}>
+                          {product.name}
+                        </h3>
 
-                  {product.rating > 0 && (
-                    <span className="category-product-rating">
-                      {product.rating} ★
-                    </span>
-                  )}
+                        {product.subtitle && (
+                          <p>{product.subtitle}</p>
+                        )}
 
-                  <div className="category-product-price">
-                    {product.discountPrice > 0 ? (
-                      <>
-                        <strong>
-                          ₹{product.discountPrice.toLocaleString("en-IN")}
-                        </strong>
-                        <del>
-                          ₹{product.price.toLocaleString("en-IN")}
-                        </del>
-                      </>
-                    ) : (
-                      <strong>
-                        ₹{product.price.toLocaleString("en-IN")}
-                      </strong>
-                    )}
-                  </div>
-                </div>
-              </article>
-            ))}
-      </div>
+                        {product.rating > 0 && (
+                          <span className="category-product-rating">
+                            {product.rating} ★
+                          </span>
+                        )}
+
+                        <div className="category-product-price">
+                          {product.discountPrice > 0 ? (
+                            <>
+                              <strong>
+                                ₹{product.discountPrice.toLocaleString("en-IN")}
+                              </strong>
+                              <del>
+                                ₹{product.price.toLocaleString("en-IN")}
+                              </del>
+                            </>
+                          ) : (
+                            <strong>
+                              ₹{product.price.toLocaleString("en-IN")}
+                            </strong>
+                          )}
+                        </div>
+                      </div>
+                    </article>
+                  ))}
+            </div>
+
+            <button
+              type="button"
+              className="category-carousel-btn next-btn"
+              onClick={() => scrollSlide("right")}
+              aria-label="Next products"
+            >
+              &#10095;
+            </button>
+          </div>
+        </>
+      )}
     </section>
   );
+
 };
 
 export default CategoryProducts;

@@ -32,20 +32,39 @@
   margin-left: 5px;
 }
 
+/* CAROUSEL */
+.category-products-carousel {
+  position: relative;
+  width: 100%;
+}
+
 .category-products-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  display: flex;
   gap: 20px;
+  overflow-x: auto;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  width: 100%;
+  scroll-snap-type: x mandatory;
+}
+
+.category-products-grid::-webkit-scrollbar {
+  display: none;
+}
+
+.category-product-card,
+.category-product-skeleton {
+  flex: 0 0 calc((100% - 60px) / 4);
+  min-width: 0;
 }
 
 .category-product-card {
-  min-width: 0;
   cursor: pointer;
 }
 
 .category-product-image {
   width: 100%;
-  /* aspect-ratio: 3 / 4; */
   overflow: hidden;
   background: #f7f4f2;
   border-radius: 5px;
@@ -68,7 +87,8 @@
 }
 
 .category-product-no-image {
-  height: 100%;
+  width: 100%;
+  aspect-ratio: 3 / 4;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -117,6 +137,40 @@
   font-size: 12px;
 }
 
+/* CAROUSEL ARROWS */
+.category-carousel-btn {
+  position: absolute;
+  top: 40%;
+  transform: translateY(-50%);
+  z-index: 2;
+  width: 38px;
+  height: 38px;
+  border: none;
+  border-radius: 50%;
+  background: #fff;
+  color: #35151e;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+}
+
+.category-carousel-btn:hover {
+  background: #5a1827;
+  color: #fff;
+}
+
+.category-carousel-btn.prev-btn {
+  left: -15px;
+}
+
+.category-carousel-btn.next-btn {
+  right: -15px;
+}
+
+/* SKELETON */
 .category-product-skeleton-image {
   width: 100%;
   aspect-ratio: 3 / 4;
@@ -136,6 +190,7 @@
   width: 45%;
 }
 
+/* TABLET AND MOBILE */
 @media (max-width: 768px) {
   .category-products-section {
     padding: 22px 3%;
@@ -146,8 +201,26 @@
   }
 
   .category-products-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px 12px;
+    gap: 12px;
+  }
+
+  .category-product-card,
+  .category-product-skeleton {
+    flex: 0 0 48%;
+  }
+
+  .category-carousel-btn {
+    width: 32px;
+    height: 32px;
+    font-size: 15px;
+  }
+
+  .category-carousel-btn.prev-btn {
+    left: -10px;
+  }
+
+  .category-carousel-btn.next-btn {
+    right: -10px;
   }
 }
 
@@ -158,5 +231,10 @@
 
   .category-product-info h3 {
     font-size: 13px;
+  }
+
+  .category-product-card,
+  .category-product-skeleton {
+    flex: 0 0 75%;
   }
 }
