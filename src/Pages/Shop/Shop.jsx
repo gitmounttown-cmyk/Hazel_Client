@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useRef, useMemo  } from "react";
 import API from "../../services/api";
 import { useNavigate, useLocation } from "react-router-dom";
 import "./Shop.css";
@@ -81,9 +81,392 @@ export const clearShopProductCache = () => {
   productCache.clear();
 };
 
+// function useShopData() {
+//   const location = useLocation();
+//   const searchParams = new URLSearchParams(location.search);
+//   const initialSubCat = searchParams.get("subCategoryId");
+//   const initialCategory = searchParams.get("categoryId");
+
+//   const [stagedFilters, setStagedFilters] = useState(() => {
+//     const initial = {};
+//     if (initialSubCat) initial.subCategoryId = [initialSubCat];
+//     if (initialCategory) initial.category = [initialCategory];
+//     return initial;
+//   });
+
+//   const [activeFilters, setActiveFilters] = useState(() => {
+//     const initial = {};
+//     if (initialSubCat) initial.subCategoryId = [initialSubCat];
+//     if (initialCategory) initial.category = [initialCategory];
+//     return initial;
+//   });
+
+//   const [sort, setSort] = useState("recommended");
+//   const [page, setPage] = useState(1);
+//   const [products, setProducts] = useState([]);
+//   const [total, setTotal] = useState(0);
+//   const [loading, setLoading] = useState(false);
+//   const [loadingAPI, setLoadingAPI] = useState(false);
+//   const [error, setError] = useState(null);
+
+//   // useEffect(() => {
+//   //   const params = new URLSearchParams(location.search);
+//   //   const subCat = params.get("subCategoryId");
+//   //   const cat = params.get("categoryId");
+
+//   //   const newFilters = {
+//   //     subCategoryId: subCat ? [subCat] : undefined,
+//   //     category: cat ? [cat] : undefined,
+//   //   };
+
+//   //   setStagedFilters((prev) => ({ ...prev, ...newFilters }));
+//   //   setActiveFilters((prev) => ({ ...prev, ...newFilters }));
+//   //   setPage(1);
+//   // }, [location.search]);
+
+//   useEffect(() => {
+//     const params = new URLSearchParams(location.search);
+
+//     const subCat = params.get("subCategoryId");
+//     const cat = params.get("categoryId");
+
+//     setStagedFilters((prev) => {
+//       const next = { ...prev };
+
+//       if (subCat) {
+//         next.subCategoryId = [subCat];
+//       } else {
+//         delete next.subCategoryId;
+//       }
+
+//       if (cat) {
+//         next.category = [cat];
+//       } else {
+//         delete next.category;
+//       }
+
+//       return JSON.stringify(prev) === JSON.stringify(next)
+//         ? prev
+//         : next;
+//     });
+
+//     setActiveFilters((prev) => {
+//       const next = { ...prev };
+
+//       if (subCat) {
+//         next.subCategoryId = [subCat];
+//       } else {
+//         delete next.subCategoryId;
+//       }
+
+//       if (cat) {
+//         next.category = [cat];
+//       } else {
+//         delete next.category;
+//       }
+
+//       return JSON.stringify(prev) === JSON.stringify(next)
+//         ? prev
+//         : next;
+//     });
+
+//     setPage((prev) => (prev === 1 ? prev : 1));
+//   }, [location.search]);
+
+// const fetchProductsFromBackend = useCallback(
+//   async (appliedFilters, currentSort, currentPage, signal) => {
+//     const params = new URLSearchParams();
+
+//     params.append("page", currentPage);
+//     params.append("limit", PAGE_SIZE);
+
+//     if (appliedFilters.subCategoryId?.[0]) {
+//       params.append("subCategoryId", appliedFilters.subCategoryId[0]);
+//     }
+
+//     if (appliedFilters.category?.[0]) {
+//       params.append("categoryId", appliedFilters.category[0]);
+//     }
+
+//     // if (appliedFilters.size?.length > 0) {
+//     //   params.append("size", appliedFilters.size.join(","));
+//     // }
+
+//     if (appliedFilters.fabric?.length > 0) {
+//       params.append("fabric", appliedFilters.fabric.join(","));
+//     }
+
+//     if (appliedFilters.sleeve?.length > 0) {
+//       params.append("sleeve", appliedFilters.sleeve.join(","));
+//     }
+
+//     let effectiveSort = currentSort;
+
+//     if (appliedFilters.price_sort?.[0]) {
+//       effectiveSort = appliedFilters.price_sort[0];
+//     }
+
+//     params.append("sort", effectiveSort);
+
+//     // Unique cache key for each filter/sort/page combination
+//     const cacheKey = params.toString();
+
+//     try {
+//       setError(null);
+
+//       // Check cache first
+//       const cached = productCache.get(cacheKey);
+
+//       if (cached && Date.now() - cached.timestamp < CACHE_DURATION) {
+//         setProducts(cached.products);
+//         setTotal(cached.total);
+//         setLoading(false);
+//         setLoadingAPI(false);
+//         return;
+//       }
+
+//       setLoading(true);
+//       setLoadingAPI(true);
+
+//       const response = await API.get(
+//         `/products/all?${params.toString()}`,
+//         { signal }
+//       );
+
+//       const rawData =
+//         response.data?.data ||
+//         response.data?.products ||
+//         [];
+
+//       const activeProducts = Array.isArray(rawData)
+//         ? rawData.filter((p) => p.isActive)
+//         : [];
+
+//       const totalCount =
+//         response.data?.total ||
+//         response.data?.totalProducts ||
+//         activeProducts.length;
+
+//       const formatted = activeProducts.map((item, idx) => {
+//         const firstVariant = item.variants?.[0] || {};
+
+//         const thumbnailVariant =
+//           item.variants?.find((v) => v.thumbnailId) ||
+//           firstVariant;
+
+//         const rawImage =
+//           thumbnailVariant.media?.find(
+//             (m) => m._id === thumbnailVariant.thumbnailId
+//           )?.imageURL ||
+//           thumbnailVariant.media?.[0]?.imageURL ||
+//           "";
+
+//         const imageUrl = rawImage.startsWith("http")
+//           ? rawImage
+//           : `${BACKEND_BASE_URL}${rawImage}`;
+
+//         const allVariantSizes = [];
+//         const allVariantFabrics = [];
+//         const allVariantSleeves = [];
+
+//         if (Array.isArray(item.variants)) {
+//           item.variants.forEach((variant) => {
+//             if (variant.fabric) {
+//               allVariantFabrics.push(variant.fabric);
+//             }
+
+//             if (variant.sleeveStyle) {
+//               allVariantSleeves.push(variant.sleeveStyle);
+//             }
+
+//             if (Array.isArray(variant.sizes)) {
+//               variant.sizes.forEach((size) => {
+//                 if (size.size) {
+//                   allVariantSizes.push(size.size);
+//                 }
+//               });
+//             }
+
+//             if (variant.size) {
+//               allVariantSizes.push(variant.size);
+//             }
+//           });
+//         }
+
+//         return {
+//           id: item._id || idx,
+//           name: item.name || "Exclusive Item",
+//           subtitle: firstVariant.fabric
+//             ? `${firstVariant.fabric} Hand Block Print`
+//             : "Cambric Cotton • Hand Block Print",
+//           rating: item.rating || 4.2,
+//           price: Number(firstVariant.price || item.price || 1299),
+//           discountPrice: Number(firstVariant.discountPrice || 0),
+//           image: rawImage ? imageUrl : "",
+//           categoryId:
+//             item.categoryId?._id || item.categoryId || null,
+//           sizes: [...new Set(allVariantSizes)],
+//           fabrics: [...new Set(allVariantFabrics)],
+//           sleeves: [...new Set(allVariantSleeves)],
+//         };
+//       });
+
+//       // Save successful response in cache
+//       productCache.set(cacheKey, {
+//         products: formatted,
+//         total: totalCount,
+//         timestamp: Date.now(),
+//       });
+
+//       setProducts(formatted);
+//       setTotal(totalCount);
+
+//     } catch (err) {
+//       // Ignore cancelled requests
+//       if (
+//         err.name === "CanceledError" ||
+//         err.code === "ERR_CANCELED"
+//       ) {
+//         return;
+//       }
+
+//       console.error("Product fetching error:", err);
+
+//       setError("Failed to load products from server.");
+
+//     } finally {
+//       if (!signal?.aborted) {
+//         setLoading(false);
+//         setLoadingAPI(false);
+//       }
+//     }
+//   },
+//   []
+// );
+
+
+//   // useEffect(() => {
+//   //   fetchProductsFromBackend(activeFilters, sort, page);
+//   // }, [activeFilters, sort, page, fetchProductsFromBackend]);
+
+
+// // useEffect(() => {
+// //   const fetchProducts = async () => {
+// //     setLoading(true);
+// //     setLoadingAPI(true);
+
+// //     try {
+// //       await fetchProductsFromBackend(activeFilters, sort, page);
+// //     } catch (error) {
+// //       console.error("Error fetching products:", error);
+// //     } finally {
+// //       setLoading(false);
+// //       setLoadingAPI(false);
+// //     }
+// //   };
+
+// //   fetchProducts();
+// // }, [activeFilters, sort, page, fetchProductsFromBackend]);
+
+
+//   useEffect(() => {
+//     const controller = new AbortController();
+
+//     fetchProductsFromBackend(
+//       activeFilters,
+//       sort,
+//       page,
+//       controller.signal
+//     );
+
+//     return () => {
+//       controller.abort();
+//     };
+//   }, [
+//     activeFilters,
+//     sort,
+//     page,
+//     fetchProductsFromBackend,
+//   ]);
+
+
+//   const toggleStagedCheckbox = useCallback((key, value) => {
+//     setStagedFilters((prev) => {
+//       const currentList = prev[key] || [];
+//       if (key === "price_sort") {
+//         return { ...prev, [key]: currentList.includes(value) ? [] : [value] };
+//       }
+//       if (currentList.includes(value)) {
+//         const updated = currentList.filter((item) => item !== value);
+//         return updated.length > 0
+//           ? { ...prev, [key]: updated }
+//           : { ...prev, [key]: undefined };
+//       } else {
+//         return { ...prev, [key]: [...currentList, value] };
+//       }
+//     });
+//   }, []);
+
+//   const applyFilters = useCallback(() => {
+//     setPage(1);
+//     setActiveFilters({ ...stagedFilters });
+//   }, [stagedFilters]);
+
+//   const clearAll = useCallback(() => {
+//     setStagedFilters({});
+//     setActiveFilters({});
+//     setPage(1);
+//   }, []);
+
+//   const toggleSizeFilter = useCallback((size) => {
+//   const updateSizes = (prev) => {
+//     const currentSizes = prev.size || [];
+
+//     const updatedSizes = currentSizes.includes(size)
+//       ? currentSizes.filter((item) => item !== size)
+//       : [...currentSizes, size];
+
+//     const next = { ...prev };
+
+//     if (updatedSizes.length > 0) {
+//       next.size = updatedSizes;
+//     } else {
+//       delete next.size;
+//     }
+
+//     return next;
+//   };
+
+//   setStagedFilters(updateSizes);
+//   setActiveFilters(updateSizes);
+//   setPage(1);
+// }, []);
+
+//   return {
+//     filterGroups: STATIC_FILTER_GROUPS,
+//     stagedFilters,
+//     activeFilters,
+//     sort,
+//     setSort,
+//     page,
+//     setPage,
+//     products,
+//     total,
+//     loading,
+//     error,
+//     toggleStagedCheckbox,
+//     applyFilters,
+//     clearAll,
+//     loadingAPI,
+//     toggleSizeFilter,
+//   };
+// }
+
+
 function useShopData() {
   const location = useLocation();
   const searchParams = new URLSearchParams(location.search);
+
   const initialSubCat = searchParams.get("subCategoryId");
   const initialCategory = searchParams.get("categoryId");
 
@@ -103,318 +486,352 @@ function useShopData() {
 
   const [sort, setSort] = useState("recommended");
   const [page, setPage] = useState(1);
-  const [products, setProducts] = useState([]);
-  const [total, setTotal] = useState(0);
+
+  // Stores the complete product collection for the current filters
+  const [allProducts, setAllProducts] = useState([]);
+
   const [loading, setLoading] = useState(false);
   const [loadingAPI, setLoadingAPI] = useState(false);
   const [error, setError] = useState(null);
 
-  // useEffect(() => {
-  //   const params = new URLSearchParams(location.search);
-  //   const subCat = params.get("subCategoryId");
-  //   const cat = params.get("categoryId");
-
-  //   const newFilters = {
-  //     subCategoryId: subCat ? [subCat] : undefined,
-  //     category: cat ? [cat] : undefined,
-  //   };
-
-  //   setStagedFilters((prev) => ({ ...prev, ...newFilters }));
-  //   setActiveFilters((prev) => ({ ...prev, ...newFilters }));
-  //   setPage(1);
-  // }, [location.search]);
-
+  // Update filters when URL category changes
   useEffect(() => {
     const params = new URLSearchParams(location.search);
 
     const subCat = params.get("subCategoryId");
-    const cat = params.get("categoryId");
+    const category = params.get("categoryId");
 
-    setStagedFilters((prev) => {
-      const next = { ...prev };
+    const updated = {};
 
-      if (subCat) {
-        next.subCategoryId = [subCat];
-      } else {
-        delete next.subCategoryId;
-      }
+    if (subCat) updated.subCategoryId = [subCat];
+    if (category) updated.category = [category];
 
-      if (cat) {
-        next.category = [cat];
-      } else {
-        delete next.category;
-      }
-
-      return JSON.stringify(prev) === JSON.stringify(next)
-        ? prev
-        : next;
-    });
-
-    setActiveFilters((prev) => {
-      const next = { ...prev };
-
-      if (subCat) {
-        next.subCategoryId = [subCat];
-      } else {
-        delete next.subCategoryId;
-      }
-
-      if (cat) {
-        next.category = [cat];
-      } else {
-        delete next.category;
-      }
-
-      return JSON.stringify(prev) === JSON.stringify(next)
-        ? prev
-        : next;
-    });
-
-    setPage((prev) => (prev === 1 ? prev : 1));
+    setStagedFilters(updated);
+    setActiveFilters(updated);
+    setPage(1);
   }, [location.search]);
 
-const fetchProductsFromBackend = useCallback(
-  async (appliedFilters, currentSort, currentPage, signal) => {
+  // Build backend query.
+  // Size is intentionally excluded because size filtering is local.
+  const serverQuery = useMemo(() => {
     const params = new URLSearchParams();
 
-    params.append("page", currentPage);
-    params.append("limit", PAGE_SIZE);
-
-    if (appliedFilters.subCategoryId?.[0]) {
-      params.append("subCategoryId", appliedFilters.subCategoryId[0]);
+    if (activeFilters.subCategoryId?.[0]) {
+      params.append("subCategoryId", activeFilters.subCategoryId[0]);
     }
 
-    if (appliedFilters.category?.[0]) {
-      params.append("categoryId", appliedFilters.category[0]);
+    if (activeFilters.category?.[0]) {
+      params.append("categoryId", activeFilters.category[0]);
     }
 
-    if (appliedFilters.size?.length > 0) {
-      params.append("size", appliedFilters.size.join(","));
+    if (activeFilters.fabric?.length > 0) {
+      params.append("fabric", activeFilters.fabric.join(","));
     }
 
-    if (appliedFilters.fabric?.length > 0) {
-      params.append("fabric", appliedFilters.fabric.join(","));
+    if (activeFilters.sleeve?.length > 0) {
+      params.append("sleeve", activeFilters.sleeve.join(","));
     }
 
-    if (appliedFilters.sleeve?.length > 0) {
-      params.append("sleeve", appliedFilters.sleeve.join(","));
-    }
-
-    let effectiveSort = currentSort;
-
-    if (appliedFilters.price_sort?.[0]) {
-      effectiveSort = appliedFilters.price_sort[0];
-    }
+    const effectiveSort =
+      activeFilters.price_sort?.[0] || sort;
 
     params.append("sort", effectiveSort);
 
-    // Unique cache key for each filter/sort/page combination
-    const cacheKey = params.toString();
+    return params.toString();
+  }, [activeFilters, sort]);
 
-    try {
-      setError(null);
+  // Fetch all matching products in batches of PAGE_SIZE
+  const fetchProductsFromBackend = useCallback(
+    async (queryString, signal) => {
+      const cacheKey = queryString;
 
-      // Check cache first
-      const cached = productCache.get(cacheKey);
+      try {
+        setError(null);
 
-      if (cached && Date.now() - cached.timestamp < CACHE_DURATION) {
-        setProducts(cached.products);
-        setTotal(cached.total);
-        setLoading(false);
-        setLoadingAPI(false);
-        return;
-      }
+        // Check cache
+        const cached = productCache.get(cacheKey);
 
-      setLoading(true);
-      setLoadingAPI(true);
+        if (
+          cached &&
+          Date.now() - cached.timestamp < CACHE_DURATION
+        ) {
+          setAllProducts(cached.products);
+          setLoading(false);
+          setLoadingAPI(false);
+          return;
+        }
 
-      const response = await API.get(
-        `/products/all?${params.toString()}`,
-        { signal }
-      );
+        setLoading(true);
+        setLoadingAPI(true);
 
-      const rawData =
-        response.data?.data ||
-        response.data?.products ||
-        [];
+        const buildUrl = (currentPage) => {
+          const separator = queryString ? "&" : "";
 
-      const activeProducts = Array.isArray(rawData)
-        ? rawData.filter((p) => p.isActive)
-        : [];
+          return `/products/shop/all?${queryString}${separator}page=${currentPage}&limit=${PAGE_SIZE}`;
+        };
 
-      const totalCount =
-        response.data?.total ||
-        response.data?.totalProducts ||
-        activeProducts.length;
+        // First request
+        const firstResponse = await API.get(buildUrl(1), {
+          signal,
+        });
+        
+        let rawProducts = [
+          ...(firstResponse.data?.data || []),
+        ];
+// console.log("rawProducts:", rawProducts);
+        const totalPages = Number(
+          firstResponse.data?.pages || 1
+        );
 
-      const formatted = activeProducts.map((item, idx) => {
-        const firstVariant = item.variants?.[0] || {};
+        // Fetch remaining pages in small batches of 3
+        for (
+          let startPage = 2;
+          startPage <= totalPages;
+          startPage += 3
+        ) {
+          const pageNumbers = [];
 
-        const thumbnailVariant =
-          item.variants?.find((v) => v.thumbnailId) ||
-          firstVariant;
+          for (
+            let currentPage = startPage;
+            currentPage < startPage + 3 &&
+            currentPage <= totalPages;
+            currentPage++
+          ) {
+            pageNumbers.push(currentPage);
+          }
 
-        const rawImage =
-          thumbnailVariant.media?.find(
-            (m) => m._id === thumbnailVariant.thumbnailId
-          )?.imageURL ||
-          thumbnailVariant.media?.[0]?.imageURL ||
-          "";
+          const responses = await Promise.all(
+            pageNumbers.map((currentPage) =>
+              API.get(buildUrl(currentPage), { signal })
+            )
+          );
 
-        const imageUrl = rawImage.startsWith("http")
-          ? rawImage
-          : `${BACKEND_BASE_URL}${rawImage}`;
+          responses.forEach((response) => {
+            rawProducts.push(
+              ...(response.data?.data || [])
+            );
+          });
+        }
 
-        const allVariantSizes = [];
-        const allVariantFabrics = [];
-        const allVariantSleeves = [];
+        if (signal?.aborted) return;
 
-        if (Array.isArray(item.variants)) {
-          item.variants.forEach((variant) => {
-            if (variant.fabric) {
-              allVariantFabrics.push(variant.fabric);
-            }
+        // Format products
+        const formatted = rawProducts.map((item, idx) => {
+            const firstVariant = item.variants?.[0] || {};
 
-            if (variant.sleeveStyle) {
-              allVariantSleeves.push(variant.sleeveStyle);
-            }
+            const thumbnailVariant =
+              item.variants?.find((v) => v.thumbnailId) ||
+              firstVariant;
 
-            if (Array.isArray(variant.sizes)) {
-              variant.sizes.forEach((size) => {
-                if (size.size) {
-                  allVariantSizes.push(size.size);
+            const rawImage =
+              thumbnailVariant.media?.find(
+                (m) => m._id === thumbnailVariant.thumbnailId
+              )?.imageURL ||
+              thumbnailVariant.media?.[0]?.imageURL ||
+              "";
+
+            const imageUrl = rawImage.startsWith("http")
+              ? rawImage
+              : `${BACKEND_BASE_URL}${rawImage}`;
+
+            const allVariantSizes = [];
+            const allVariantFabrics = [];
+            const allVariantSleeves = [];
+
+            if (Array.isArray(item.variants)) {
+              item.variants.forEach((variant) => {
+                if (variant.fabric) {
+                  allVariantFabrics.push(variant.fabric);
+                }
+
+                if (variant.sleeveStyle) {
+                  allVariantSleeves.push(variant.sleeveStyle);
+                }
+
+                if (Array.isArray(variant.sizes)) {
+                  variant.sizes.forEach((size) => {
+                    if (size.size) {
+                      allVariantSizes.push(size.size);
+                    }
+                  });
+                }
+
+                if (variant.size) {
+                  allVariantSizes.push(variant.size);
                 }
               });
             }
 
-            if (variant.size) {
-              allVariantSizes.push(variant.size);
-            }
+            return {
+              id: item._id || idx,
+              name: item.name || "Exclusive Item",
+
+              subtitle: firstVariant.fabric
+                ? `${firstVariant.fabric} Hand Block Print`
+                : "Cambric Cotton • Hand Block Print",
+
+              rating: item.rating || 4.2,
+
+              price: Number(
+                firstVariant.price || item.price || 1299
+              ),
+
+              discountPrice: Number(
+                firstVariant.discountPrice || 0
+              ),
+
+              image: rawImage ? imageUrl : "",
+
+              categoryId:
+                item.categoryId?._id ||
+                item.categoryId ||
+                null,
+
+              sizes: [...new Set(allVariantSizes)],
+              fabrics: [...new Set(allVariantFabrics)],
+              sleeves: [...new Set(allVariantSleeves)],
+            };
           });
+
+          console.log("Formatted products:", formatted);
+console.log("Formatted product count:", formatted.length);
+
+        // Save complete collection in cache
+        productCache.set(cacheKey, {
+          products: formatted,
+          total: formatted.length,
+          timestamp: Date.now(),
+        });
+
+        setAllProducts(formatted);
+      } catch (err) {
+        if (
+          err.name === "CanceledError" ||
+          err.code === "ERR_CANCELED"
+        ) {
+          return;
         }
 
-        return {
-          id: item._id || idx,
-          name: item.name || "Exclusive Item",
-          subtitle: firstVariant.fabric
-            ? `${firstVariant.fabric} Hand Block Print`
-            : "Cambric Cotton • Hand Block Print",
-          rating: item.rating || 4.2,
-          price: Number(firstVariant.price || item.price || 1299),
-          discountPrice: Number(firstVariant.discountPrice || 0),
-          image: rawImage ? imageUrl : "",
-          categoryId:
-            item.categoryId?._id || item.categoryId || null,
-          sizes: [...new Set(allVariantSizes)],
-          fabrics: [...new Set(allVariantFabrics)],
-          sleeves: [...new Set(allVariantSleeves)],
-        };
-      });
+        console.error("Product fetching error:", err);
 
-      // Save successful response in cache
-      productCache.set(cacheKey, {
-        products: formatted,
-        total: totalCount,
-        timestamp: Date.now(),
-      });
-
-      setProducts(formatted);
-      setTotal(totalCount);
-
-    } catch (err) {
-      // Ignore cancelled requests
-      if (
-        err.name === "CanceledError" ||
-        err.code === "ERR_CANCELED"
-      ) {
-        return;
+        setError("Failed to load products from server.");
+      } finally {
+        if (!signal?.aborted) {
+          setLoading(false);
+          setLoadingAPI(false);
+        }
       }
+    },
+    []
+  );
 
-      console.error("Product fetching error:", err);
-
-      setError("Failed to load products from server.");
-
-    } finally {
-      if (!signal?.aborted) {
-        setLoading(false);
-        setLoadingAPI(false);
-      }
-    }
-  },
-  []
-);
-
-
-  // useEffect(() => {
-  //   fetchProductsFromBackend(activeFilters, sort, page);
-  // }, [activeFilters, sort, page, fetchProductsFromBackend]);
-
-
-// useEffect(() => {
-//   const fetchProducts = async () => {
-//     setLoading(true);
-//     setLoadingAPI(true);
-
-//     try {
-//       await fetchProductsFromBackend(activeFilters, sort, page);
-//     } catch (error) {
-//       console.error("Error fetching products:", error);
-//     } finally {
-//       setLoading(false);
-//       setLoadingAPI(false);
-//     }
-//   };
-
-//   fetchProducts();
-// }, [activeFilters, sort, page, fetchProductsFromBackend]);
-
-
+  // Fetch only when backend filters or sorting change.
+  // Size and page changes do not trigger this effect.
   useEffect(() => {
     const controller = new AbortController();
 
     fetchProductsFromBackend(
-      activeFilters,
-      sort,
-      page,
+      serverQuery,
       controller.signal
     );
 
-    return () => {
-      controller.abort();
-    };
-  }, [
-    activeFilters,
-    sort,
-    page,
-    fetchProductsFromBackend,
-  ]);
+    return () => controller.abort();
+  }, [serverQuery, fetchProductsFromBackend]);
 
+  // Filter products locally by selected sizes
+  const filteredProducts = useMemo(() => {
+    const selectedSizes = activeFilters.size || [];
 
-  const toggleStagedCheckbox = useCallback((key, value) => {
-    setStagedFilters((prev) => {
-      const currentList = prev[key] || [];
-      if (key === "price_sort") {
-        return { ...prev, [key]: currentList.includes(value) ? [] : [value] };
-      }
-      if (currentList.includes(value)) {
-        const updated = currentList.filter((item) => item !== value);
-        return updated.length > 0
-          ? { ...prev, [key]: updated }
-          : { ...prev, [key]: undefined };
-      } else {
-        return { ...prev, [key]: [...currentList, value] };
-      }
-    });
-  }, []);
+    if (selectedSizes.length === 0) {
+      return allProducts;
+    }
 
+    return allProducts.filter((product) =>
+      product.sizes?.some((size) =>
+        selectedSizes.includes(size)
+      )
+    );
+  }, [allProducts, activeFilters.size]);
+
+  // Client-side pagination: always show 24 products
+  const total = filteredProducts.length;
+
+  const products = useMemo(() => {
+    const startIndex = (page - 1) * PAGE_SIZE;
+
+    return filteredProducts.slice(
+      startIndex,
+      startIndex + PAGE_SIZE
+    );
+  }, [filteredProducts, page]);
+
+  // Sidebar checkbox handling
+  const toggleStagedCheckbox = useCallback(
+    (key, value) => {
+      setStagedFilters((prev) => {
+        const currentList = prev[key] || [];
+
+        if (key === "price_sort") {
+          return {
+            ...prev,
+            [key]: currentList.includes(value) ? [] : [value],
+          };
+        }
+
+        if (currentList.includes(value)) {
+          const updated = currentList.filter(
+            (item) => item !== value
+          );
+
+          return updated.length > 0
+            ? { ...prev, [key]: updated }
+            : { ...prev, [key]: undefined };
+        }
+
+        return {
+          ...prev,
+          [key]: [...currentList, value],
+        };
+      });
+    },
+    []
+  );
+
+  // Apply sidebar filters
   const applyFilters = useCallback(() => {
     setPage(1);
     setActiveFilters({ ...stagedFilters });
   }, [stagedFilters]);
 
+  // Clear all filters
   const clearAll = useCallback(() => {
     setStagedFilters({});
     setActiveFilters({});
+    setPage(1);
+  }, []);
+
+  // Size buttons apply immediately without API request
+  const toggleSizeFilter = useCallback((size) => {
+    const updateSizes = (prev) => {
+      const currentSizes = prev.size || [];
+
+      const updatedSizes = currentSizes.includes(size)
+        ? currentSizes.filter((item) => item !== size)
+        : [...currentSizes, size];
+
+      const next = { ...prev };
+
+      if (updatedSizes.length > 0) {
+        next.size = updatedSizes;
+      } else {
+        delete next.size;
+      }
+
+      return next;
+    };
+
+    setStagedFilters(updateSizes);
+    setActiveFilters(updateSizes);
     setPage(1);
   }, []);
 
@@ -434,11 +851,24 @@ const fetchProductsFromBackend = useCallback(
     applyFilters,
     clearAll,
     loadingAPI,
+    toggleSizeFilter,
   };
 }
 
-function FilterGroup({ group, filters, onToggleCheckbox }) {
-  const [open, setOpen] = useState(true);
+
+function FilterGroup({ group, filters, onToggleCheckbox, open: controlledOpen, onOpenChange}) {
+  const [localOpen, setLocalOpen] = useState(true);
+
+  const open = controlledOpen ?? localOpen;
+
+  const handleToggle = () => {
+    const nextOpen = !open;
+    setLocalOpen(nextOpen);
+
+    if (onOpenChange) {
+      onOpenChange(nextOpen);
+    }
+  };
 
   if (!group.options || group.options.length === 0) return null;
 
@@ -446,7 +876,7 @@ function FilterGroup({ group, filters, onToggleCheckbox }) {
     <div className="filter-group">
       <button
         className="filter-group-header"
-        onClick={() => setOpen((o) => !o)}
+        onClick={handleToggle}
       >
         <span>{group.label}</span>
         <span className={`chevron ${open ? "chevron-open" : ""}`}>⌄</span>
@@ -476,6 +906,9 @@ function FilterGroup({ group, filters, onToggleCheckbox }) {
   );
 }
 
+
+
+
 function Sidebar({
   filterGroups,
   filters,
@@ -484,6 +917,8 @@ function Sidebar({
   onClearAll,
   mobileOpen,
   onCloseMobile,
+  sizeFilterOpen,
+  onSizeFilterToggle,
 }) {
   return (
     <>
@@ -506,12 +941,24 @@ function Sidebar({
           </div>
 
           {filterGroups.map((group) => (
-            <FilterGroup
-              key={group.key}
-              group={group}
-              filters={filters}
-              onToggleCheckbox={onToggleCheckbox}
-            />
+            // <FilterGroup
+            //   key={group.key}
+            //   group={group}
+            //   filters={filters}
+            //   onToggleCheckbox={onToggleCheckbox}
+            // />
+
+                <FilterGroup
+                  key={group.key}
+                  group={group}
+                  filters={filters}
+                  onToggleCheckbox={onToggleCheckbox}
+                  open={group.key === "size" ? sizeFilterOpen : undefined}
+                  onOpenChange={
+                    group.key === "size" ? onSizeFilterToggle : undefined
+                  }
+                />
+
           ))}
 
           <div
@@ -814,7 +1261,12 @@ function ProductGrid({
   onOpenMobileFilters,
   navigate,
   wishlistStatus,
+  activeFilters,
+  sizeOptions,
+  showSizeOptions,
+  onToggleSize,
 }) {
+  console.log("activeFilters_sds:", activeFilters);
   const totalPages = Math.max(Math.ceil(total / PAGE_SIZE), 1);
 
   const mainRef = useRef(null);
@@ -849,6 +1301,29 @@ useEffect(() => {
             ))}
           </select>
         </div>
+
+        {showSizeOptions && (
+  <div className="shop-size-selector">
+    <span className="shop-size-title">Select Size:</span>
+
+    <div className="shop-size-options">
+      {sizeOptions.map((option) => {
+        const selected = activeFilters?.size?.includes(option.value);
+
+        return (
+          <button
+            key={option.value}
+            type="button"
+            className={`shop-size-btn ${selected ? "active" : ""}`}
+            onClick={() => onToggleSize(option.value)}
+          >
+            {option.label}
+          </button>
+        );
+      })}
+    </div>
+  </div>
+)}
 
         {error && <p className="error-text">{error}</p>}
 
@@ -946,12 +1421,14 @@ export default function ShopPage() {
     applyFilters,
     clearAll,
     loadingAPI,
+    toggleSizeFilter,
   } = useShopData();
 
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [wishlistStatus, setWishlistStatus] = useState({}); // { productId: true/false }
   const navigate = useNavigate();
   const shopRef = useRef(null);
+  const [sizeFilterOpen, setSizeFilterOpen] = useState(true);
 
   //fetch all wishlist items
   // Fetch all wishlist
@@ -1027,6 +1504,9 @@ useEffect(() => {
           onClearAll={clearAll}
           mobileOpen={mobileFiltersOpen}
           onCloseMobile={() => setMobileFiltersOpen(false)}
+          sizeFilterOpen={sizeFilterOpen}
+          onSizeFilterToggle={setSizeFilterOpen}
+
         />
         <ProductGrid
           products={products}
@@ -1040,6 +1520,12 @@ useEffect(() => {
           onOpenMobileFilters={() => setMobileFiltersOpen(true)}
           navigate={navigate}
           wishlistStatus={wishlistStatus}
+          activeFilters={activeFilters}
+          sizeOptions={
+            filterGroups.find((group) => group.key === "size")?.options || []
+          }
+          showSizeOptions={sizeFilterOpen}
+          onToggleSize={toggleSizeFilter}
         />
       </div>
     </div>
