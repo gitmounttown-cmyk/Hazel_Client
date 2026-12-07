@@ -172,13 +172,43 @@ export default function OrderConfirmation() {
               </p>
             </div>
 
-            {trackingInfo && (
-              <div className="oc__tracking">
-                <span className="oc__label">
-                  Delivery Status:{" "}
-                  {trackingInfo?.tracking_data?.shipment_status ||
-                    trackingInfo?.currentStatus}
+            {(orderData?.trackingNumber || trackingInfo) && (
+              <div style={{ marginTop: "14px", padding: "12px 14px", background: "#F0F9FF", borderRadius: "6px", border: "1px solid #BAE6FD" }}>
+                <span className="oc__label" style={{ color: "#0369A1", fontWeight: "600" }}>
+                  Shipping &amp; Delivery:
                 </span>
+                <p style={{ margin: "4px 0 0 0", fontSize: "14px", color: "#0C4A6E" }}>
+                  <strong>Courier:</strong> {orderData?.courierName || "Velocity Express Partner"} <br />
+                  {orderData?.trackingNumber && (
+                    <>
+                      <strong>AWB Tracking:</strong> {orderData?.trackingNumber} <br />
+                    </>
+                  )}
+                  <strong>Status:</strong>{" "}
+                  <span style={{ textTransform: "uppercase", fontWeight: "600" }}>
+                    {trackingInfo?.tracking_data?.shipment_status ||
+                      trackingInfo?.status ||
+                      orderData?.orderStatus ||
+                      "CONFIRMED"}
+                  </span>
+                </p>
+                {orderData?.trackingUrl && (
+                  <a
+                    href={orderData.trackingUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    style={{
+                      display: "inline-block",
+                      marginTop: "6px",
+                      color: "#0284C7",
+                      fontSize: "13px",
+                      fontWeight: "600",
+                      textDecoration: "underline",
+                    }}
+                  >
+                    View Shipping Label / Receipt →
+                  </a>
+                )}
               </div>
             )}
           </div>
@@ -212,7 +242,17 @@ export default function OrderConfirmation() {
                 <button
                   type="button"
                   className="oc__btn oc__btn--ghost"
-                  onClick={() => navigate("/track-order")}
+                  onClick={() => {
+                    const phoneParam =
+                      orderData?.shippingAddress?.mobileNumber ||
+                      orderData?.shippingAddress?.phone ||
+                      storedGuestInfo?.mobileNumber ||
+                      storedGuestInfo?.phone ||
+                      "";
+                    navigate(
+                      `/track-order?orderId=${encodeURIComponent(id || "")}&phone=${encodeURIComponent(phoneParam)}`
+                    );
+                  }}
                   style={{ marginBottom: "12px", border: "1px solid #E2BC5D", color: "#1A1A1A" }}
                 >
                   <Truck size={16} style={{ marginRight: "6px" }} />

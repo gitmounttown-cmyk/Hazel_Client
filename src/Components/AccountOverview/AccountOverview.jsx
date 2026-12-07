@@ -1009,54 +1009,75 @@ export default function AccountDashboard() {
             <p className="muted" style={{ padding: "16px 0" }}>
               Fetching live tracking details from Velocity...
             </p>
-          ) : trackingData?.activities && trackingData.activities.length > 0 ? (
-            <div style={{ marginTop: "12px" }}>
-              <p style={{ fontSize: "13px", fontWeight: "600", marginBottom: "8px" }}>
-                Status: <span className="badge">{trackingData.status}</span>
-              </p>
-              <ol className="vt">
-                {trackingData.activities.map((act, index) => (
-                  <li key={index} className="vt__item is-done">
-                    <span className="track__dot">
-                      <Check size={14} />
-                    </span>
-                    <div>
-                      <p className="vt__label">{act.activity || act.status}</p>
-                      <p className="muted vt__when">{act.location ? `${act.location} · ` : ""}{act.date}</p>
-                    </div>
-                  </li>
-                ))}
-              </ol>
-            </div>
           ) : (
-            <ol className="vt">
-              {getOrderSteps(modal.order).map(({ label, icon: Icon, when }, i) => {
-                const currentStep = getCurrentStep(
-                  trackingData?.status || modal.order.orderStatus
-                );
-                const isDone = i < currentStep;
-                const isCurrent = i === currentStep;
-
-                return (
-                  <li
-                    key={label}
-                    className={`vt__item ${isDone ? "is-done" : ""} ${
-                      isCurrent ? "is-current" : ""
-                    }`}
+            <div style={{ marginTop: "12px" }}>
+              <div style={{ padding: "8px 12px", background: "#f8f9fa", borderRadius: "6px", marginBottom: "12px", border: "1px solid #e9ecef" }}>
+                <p style={{ fontSize: "13px", fontWeight: "600", margin: "0 0 4px 0" }}>
+                  Status: <span className="badge">{trackingData?.status || modal.order.orderStatus}</span>
+                </p>
+                {(trackingData?.awbCode || modal.order.trackingNumber) && (
+                  <p style={{ fontSize: "12px", color: "#495057", margin: "2px 0" }}>
+                    <strong>Courier:</strong> {trackingData?.courierName || modal.order.courierName || "Velocity Express"} |{" "}
+                    <strong>AWB:</strong> {trackingData?.awbCode || modal.order.trackingNumber}
+                  </p>
+                )}
+                {(trackingData?.trackingUrl || modal.order.trackingUrl) && (
+                  <a
+                    href={trackingData?.trackingUrl || modal.order.trackingUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    style={{ fontSize: "12px", color: "#0066cc", textDecoration: "underline", display: "inline-block", marginTop: "2px" }}
                   >
-                    <span className="track__dot">
-                      <Icon size={14} />
-                    </span>
-                    <div>
-                      <p className="vt__label">{label}</p>
-                      <p className="muted vt__when">
-                        {when || (isDone ? "Completed" : isCurrent ? "In Progress" : "Pending")}
-                      </p>
-                    </div>
-                  </li>
-                );
-              })}
-            </ol>
+                    View Shipping Receipt / Label →
+                  </a>
+                )}
+              </div>
+
+              {trackingData?.activities && trackingData.activities.length > 0 ? (
+                <ol className="vt">
+                  {trackingData.activities.map((act, index) => (
+                    <li key={index} className="vt__item is-done">
+                      <span className="track__dot">
+                        <Check size={14} />
+                      </span>
+                      <div>
+                        <p className="vt__label">{act.activity || act.status}</p>
+                        <p className="muted vt__when">{act.location ? `${act.location} · ` : ""}{act.date}</p>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <ol className="vt">
+                  {getOrderSteps(modal.order).map(({ label, icon: Icon, when }, i) => {
+                    const currentStep = getCurrentStep(
+                      trackingData?.status || modal.order.orderStatus
+                    );
+                    const isDone = i < currentStep;
+                    const isCurrent = i === currentStep;
+
+                    return (
+                      <li
+                        key={label}
+                        className={`vt__item ${isDone ? "is-done" : ""} ${
+                          isCurrent ? "is-current" : ""
+                        }`}
+                      >
+                        <span className="track__dot">
+                          <Icon size={14} />
+                        </span>
+                        <div>
+                          <p className="vt__label">{label}</p>
+                          <p className="muted vt__when">
+                            {when || (isDone ? "Completed" : isCurrent ? "In Progress" : "Pending")}
+                          </p>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ol>
+              )}
+            </div>
           )}
 
           <div className="form__actions">
