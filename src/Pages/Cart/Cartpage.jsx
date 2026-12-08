@@ -129,7 +129,7 @@ function CartItemRow({ item, onDecrease, onIncrease, onRemove, loadingItem, getC
   isStockAvailable,
 } = getCartItemStock(item);
 
-console.log("CartItemRow stock info:", { stockQuantity, isStockAvailable, item });
+// console.log("CartItemRow stock info:", { stockQuantity, isStockAvailable, item });
   const product = item.product || {};
   const productName =
     item.productName || product.name || product.productName || "Product";
@@ -445,7 +445,7 @@ export default function CartPage() {
       const response = await getCart();
       if (response?.success) {
         const cart = response?.cart;
-        console.log("Fetched_cart:", cart);
+        // console.log("Fetched_cart:", cart);
         setItems(cart?.items || []);
         setCartTotal(Number(cart?.totalAmount || 0));
         // Update the navbar counts
