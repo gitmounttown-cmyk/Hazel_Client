@@ -645,6 +645,7 @@ useEffect(() => {
       const payload = {
         productId: item.productId,
         variantId: item.variantId,
+        size: item.size || item.variant?.size || item.variant?.sizeName || "",
       };
 
       if (!payload.productId || !payload.variantId) {
