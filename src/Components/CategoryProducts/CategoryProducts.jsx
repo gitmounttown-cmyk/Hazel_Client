@@ -3,6 +3,7 @@ import { useEffect, useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import axiosInstance from "../../api/axiosInstance";
 import "./CategoryProducts.css";
+import defaultImage from "../../../public/defaultimage.png";
 
 const BACKEND_BASE_URL =
   import.meta.env.VITE_UPLOAD_URL || "http://localhost:5004";
@@ -394,6 +395,10 @@ const CategoryProducts = ({ category }) => {
                             alt={product.name}
                             loading="lazy"
                             decoding="async"
+                          onError={(e) => {
+                            e.target.onerror = defaultImage;
+                            e.target.src = defaultImage;
+                          }}
                           />
                         ) : (
                           <div className="category-product-no-image">

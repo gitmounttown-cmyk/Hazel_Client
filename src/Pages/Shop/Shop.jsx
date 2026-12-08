@@ -668,7 +668,7 @@ function useShopData() {
 
               subtitle: firstVariant.fabric
                 ? `${firstVariant.fabric} Hand Block Print`
-                : "Cambric Cotton • Hand Block Print",
+                : "", //Cambric Cotton • Hand Block Print
 
               rating: item.rating || 4.2,
 
