@@ -4,6 +4,7 @@ import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import { getCart, removeCartItem, updateCartItem, clearCart } from "../../Services/cartService";
 import { updateNavbarCounts } from "../../utils/navbarCounts";
+import { toast } from "react-hot-toast";
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5004/api";
 const UPLOAD_URL = import.meta.env.VITE_UPLOAD_URL || "http://localhost:5004";
 
@@ -27,6 +28,51 @@ const getImageUrl = (image) => {
   return `${UPLOAD_URL}${image?.startsWith("/") ? image : `/${image}`}`;
 };
 
+// function QuantityStepper({
+//   value,
+//   onDecrease,
+//   onIncrease,
+//   disabled,
+//   maxQuantity,
+// }) {
+//   const isMaxReached = maxQuantity != null && value >= maxQuantity;
+
+//   return (
+//     <div className="quantity-stepper" style={{ position: 'relative', zIndex: 10 }}>
+//       <button
+//         type="button"
+//         className="quantity-btn"
+//         onClick={(e) => {
+//           e.stopPropagation();
+//           console.log("MINUS BUTTON DIRECT CLICK");
+//           onDecrease();
+//         }}
+//         disabled={false} // Temporarily forced to false to test if it's a disable issue
+//         aria-label="Decrease quantity"
+//       >
+//         −
+//       </button>
+
+//       <span className="quantity-value">{value}</span>
+
+//       <button
+//         type="button"
+//         className="quantity-btn"
+//         onClick={(e) => {
+//           e.stopPropagation();
+//           console.log("PLUS BUTTON DIRECT CLICK");
+//           onIncrease();
+//         }}
+//         disabled={false} // Temporarily forced to false to test if it's a disable issue
+//         aria-label="Increase quantity"
+//       >
+//         +
+//       </button>
+//     </div>
+//   );
+// }
+
+
 function QuantityStepper({
   value,
   onDecrease,
@@ -34,19 +80,23 @@ function QuantityStepper({
   disabled,
   maxQuantity,
 }) {
-  const isMaxReached = maxQuantity != null && value >= maxQuantity;
+  const isMaxReached =
+    maxQuantity != null && value >= maxQuantity;
 
   return (
-    <div className="quantity-stepper" style={{ position: 'relative', zIndex: 10 }}>
+    <div
+      className="quantity-stepper"
+      style={{ position: "relative", zIndex: 10 }}
+    >
+      {/* Decrease */}
       <button
         type="button"
         className="quantity-btn"
         onClick={(e) => {
           e.stopPropagation();
-          console.log("MINUS BUTTON DIRECT CLICK");
           onDecrease();
         }}
-        disabled={false} // Temporarily forced to false to test if it's a disable issue
+        disabled={disabled || value <= 1}
         aria-label="Decrease quantity"
       >
         −
@@ -54,15 +104,15 @@ function QuantityStepper({
 
       <span className="quantity-value">{value}</span>
 
+      {/* Increase */}
       <button
         type="button"
         className="quantity-btn"
         onClick={(e) => {
           e.stopPropagation();
-          console.log("PLUS BUTTON DIRECT CLICK");
           onIncrease();
         }}
-        disabled={false} // Temporarily forced to false to test if it's a disable issue
+        disabled={disabled || isMaxReached}
         aria-label="Increase quantity"
       >
         +
@@ -71,12 +121,15 @@ function QuantityStepper({
   );
 }
 
+
 function CartItemRow({ item, onDecrease, onIncrease, onRemove, loadingItem, getCartItemStock, navigate }) {
   const [imageError, setImageError] = useState(false);
   const {
   stockQuantity,
   isStockAvailable,
 } = getCartItemStock(item);
+
+console.log("CartItemRow stock info:", { stockQuantity, isStockAvailable, item });
   const product = item.product || {};
   const productName =
     item.productName || product.name || product.productName || "Product";
@@ -169,7 +222,7 @@ function CartItemRow({ item, onDecrease, onIncrease, onRemove, loadingItem, getC
           <div className="cart-item-option">
             <span className="option-label">QUANTITY</span>
 
-            <QuantityStepper
+            {/* <QuantityStepper
               value={item.quantity}
               onDecrease={() => {
                 console.log("Decrease clicked for:", item);
@@ -180,6 +233,22 @@ function CartItemRow({ item, onDecrease, onIncrease, onRemove, loadingItem, getC
                 onIncrease(item);
               }}
               disabled={loadingItem === item._id || !isStockAvailable}
+              maxQuantity={stockQuantity}
+            /> */}
+
+            <QuantityStepper
+              value={item.quantity}
+              onDecrease={() => onDecrease(item)}
+              onIncrease={() => {
+                console.log("Increase clicked for:", item);
+                if (item.quantity >= stockQuantity) {
+                  toast.error(`Only ${stockQuantity} items are available`);
+                  return;
+                }
+
+                onIncrease(item);
+              }}
+              disabled={loadingItem === item._id}
               maxQuantity={stockQuantity}
             />
           </div>
@@ -376,6 +445,7 @@ export default function CartPage() {
       const response = await getCart();
       if (response?.success) {
         const cart = response?.cart;
+        console.log("Fetched_cart:", cart);
         setItems(cart?.items || []);
         setCartTotal(Number(cart?.totalAmount || 0));
         // Update the navbar counts
@@ -522,57 +592,126 @@ console.log("Clear cart response:", response);
     return <div className="profile-loading">Loading cart...</div>;
   }
 
-  const getStockForCartItem = (item) => {
-    const product = item?.product;
+//   const getStockForCartItem = (item) => {
+//     console.log("getStockForCartItem_item:", item);
+//     const product = item?.product;
+// console.log("product_details:", product);
+//     if (!product?.variants?.length) {
+//       return {
+//         stockQuantity: 0,
+//         isStockAvailable: false,
+//         selectedVariant: null,
+//         selectedSize: null,
+//       };
+//     }
 
-    if (!product?.variants?.length) {
-      return {
-        stockQuantity: 0,
-        isStockAvailable: false,
-        selectedVariant: null,
-        selectedSize: null,
-      };
-    }
+//     const color = item?.color || "";
+//     const size = item?.size || "";
 
-    const color = item?.color || "";
-    const size = item?.size || "";
+//     const selectedVariant = product.variants.find(
+//       (variant) =>
+//         variant.color?.trim().toLowerCase() ===
+//         color.trim().toLowerCase()
+//     );
+// console.log("selectedVariant_color:", selectedVariant);
+//     if (!selectedVariant) {
+//       return {
+//         stockQuantity: 0,
+//         isStockAvailable: false,
+//         selectedVariant: null,
+//         selectedSize: null,
+//       };
+//     }
 
-    const selectedVariant = product.variants.find(
-      (variant) =>
-        variant.color?.trim().toLowerCase() ===
-        color.trim().toLowerCase()
-    );
+//     const selectedSize = selectedVariant.sizes?.find(
+//       (sizeItem) =>
+//         sizeItem.size?.trim().toUpperCase() ===
+//         size.trim().toUpperCase()
+//     );
 
-    if (!selectedVariant) {
-      return {
-        stockQuantity: 0,
-        isStockAvailable: false,
-        selectedVariant: null,
-        selectedSize: null,
-      };
-    }
+//     const stockQuantity = Number(
+//       selectedSize?.stockQuantity || 0
+//     );
 
-    const selectedSize = selectedVariant.sizes?.find(
-      (sizeItem) =>
-        sizeItem.size?.trim().toUpperCase() ===
-        size.trim().toUpperCase()
-    );
+//     const isStockAvailable =
+//       selectedSize?.isActive === true &&
+//       stockQuantity > 0;
+//     console.log("Stock info for item:", {
+//       stockQuantity,
+//       isStockAvailable,
+//       selectedVariant,
+//       selectedSize
+//     });
+//     return {
+//       stockQuantity,
+//       isStockAvailable,
+//       selectedVariant,
+//       selectedSize,
+//     };
+//   };
 
-    const stockQuantity = Number(
-      selectedSize?.stockQuantity || 0
-    );
+const getStockForCartItem = (item) => {
+  const product = item?.product;
 
-    const isStockAvailable =
-      selectedSize?.isActive === true &&
-      stockQuantity > 0;
-
+  if (!product?.variants?.length) {
     return {
-      stockQuantity,
-      isStockAvailable,
-      selectedVariant,
-      selectedSize,
+      stockQuantity: 0,
+      isStockAvailable: false,
+      selectedVariant: null,
+      selectedSize: null,
     };
+  }
+
+  const selectedVariant =
+    product.variants.find(
+      (variant) =>
+        String(variant._id) === String(item.variantId)
+    ) ||
+    product.variants.find(
+      (variant) =>
+        item.color &&
+        variant.color?.trim().toLowerCase() ===
+          item.color.trim().toLowerCase()
+    );
+
+  if (!selectedVariant) {
+    return {
+      stockQuantity: 0,
+      isStockAvailable: false,
+      selectedVariant: null,
+      selectedSize: null,
+    };
+  }
+
+  const selectedSize = selectedVariant.sizes?.find(
+    (sizeItem) =>
+      sizeItem.size?.trim().toUpperCase() ===
+      item.size?.trim().toUpperCase()
+  );
+
+  const stockQuantity = Number(
+    selectedSize?.stockQuantity || 0
+  );
+
+  const isStockAvailable =
+    selectedSize?.isActive === true &&
+    stockQuantity > 0;
+
+  console.log("Cart stock info:", {
+    variantId: item.variantId,
+    selectedVariant,
+    selectedSize,
+    stockQuantity,
+    isStockAvailable,
+  });
+
+  return {
+    stockQuantity,
+    isStockAvailable,
+    selectedVariant,
+    selectedSize,
   };
+};
 
   return (
     <div className="cart-page">
