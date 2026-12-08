@@ -534,7 +534,7 @@ useEffect(() => {
         const sizes = variant?.[0]?.sizes || [];
 
         const selectedSize = sizes.filter(
-          (s) => s.size === item.selectedSize
+          (s) => s.size === item.size
         );
 
         const productDetails = {
@@ -1050,6 +1050,7 @@ console.log("Cleaned address data:", cleaned);
   setPendingId(selectedId || "");
 }, [selectedId]);
 
+// console.log("Cart Items:", cartItems);
   return (
     <div className="checkout">
       <Loader show={loadingAPI} />
