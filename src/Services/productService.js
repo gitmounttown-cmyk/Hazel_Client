@@ -8,6 +8,12 @@ export const getProducts = (params = {}) => {
   return axiosInstance.get(`${BASE}/all`, { params });
 };
 
+// GET ADMIN PRODUCT LIST
+// GET /api/products/admin/list
+export const getAdminProductList = () => {
+  return axiosInstance.get(`${BASE}/admin/list`);
+};
+
 // GET PRODUCT BY ID
 // GET /api/products/:productId
 export const getProductById = (productId, signal) => {
