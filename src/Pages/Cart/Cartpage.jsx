@@ -483,10 +483,12 @@ export default function CartPage() {
 
       const productId = item.product?._id || item.product;
       const variantId = item.variantId;
+      const size = item.size || item.variant?.size || item.variant?.sizeName || "";
 
       const response = await updateCartItem({
         productId,
         variantId,
+        size,
         quantity,
       });
 
