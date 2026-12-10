@@ -24,7 +24,7 @@ const STATIC_FILTER_GROUPS = [
       { value: "M", label: "M" },
       { value: "L", label: "L" },
       { value: "XL", label: "XL" },
-      { value: "XXL", label: "XXL" },
+      { value: "2XL", label: "2XL" },
       { value: "3XL", label: "3XL" },
     ],
   },
