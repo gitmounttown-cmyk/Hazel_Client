@@ -232,10 +232,17 @@ console.log("ProductForm initialized with product:", product);
   const [submitting, setSubmitting] = useState(false);
 
   // Dedicated Product Size Chart state (each product has its own separate size chart)
-  const [scMode, setScMode] = useState("create_separate");
+  // const [scMode, setScMode] = useState("create_separate");
+  const [scMode, setScMode] = useState(
+  product?.sizeChartId ? "select_existing" : "none"
+);
+  // const [selectedExistingScId, setSelectedExistingScId] = useState(
+  //   product?.sizeChartId?._id || product?.sizeChartId || ""
+  // );
   const [selectedExistingScId, setSelectedExistingScId] = useState(
-    product?.sizeChartId?._id || product?.sizeChartId || ""
-  );
+  product?.sizeChartId?._id ||
+  (typeof product?.sizeChartId === "string" ? product.sizeChartId : "")
+);
   const [scUnit, setScUnit] = useState("inches");
   const [scTables, setScTables] = useState(() => [createDefaultScTable("TOP", DEFAULT_SC_SIZES)]);
   const [scExistingImages, setScExistingImages] = useState([]);
@@ -324,7 +331,7 @@ console.log("ProductForm initialized with product:", product);
 
       setScExistingImages(imgs);
       setSelectedExistingScId(sc._id);
-      setScMode("create_separate");
+      // setScMode("create_separate");
       setIsSizeChartLoaded(true);
 
       // Keep your remaining existing code here
@@ -338,6 +345,85 @@ console.log("ProductForm initialized with product:", product);
         .catch((err) => console.error("Failed to load product size chart:", err));
     }
   }, [product]);
+
+  useEffect(() => {
+  const existingScId =
+    product?.sizeChartId?._id ||
+    (typeof product?.sizeChartId === "string"
+      ? product.sizeChartId
+      : "");
+
+  if (!existingScId) {
+    setSelectedExistingScId("");
+    setScMode("none");
+    return;
+  }
+
+  setSelectedExistingScId(existingScId);
+  setScMode("select_existing");
+
+  // Keep your existing populateChart function and its logic here.
+  // If sizeChartId is populated, call populateChart directly.
+  const populateChart = (sc) => {
+      if (!sc) return;
+
+      if (sc.unit) setScUnit(sc.unit);
+
+      if (Array.isArray(sc.tables) && sc.tables.length > 0) {
+        setScTables(
+          sc.tables.map((t) => ({
+            tableName: t.tableName || "STANDARD",
+            image: t.image || "",
+            images: Array.isArray(t.images)
+              ? [...t.images]
+              : t.image
+                ? [t.image]
+                : [],
+            sizes: Array.isArray(t.sizes)
+              ? [...t.sizes]
+              : [...DEFAULT_SC_SIZES],
+            rows: Array.isArray(t.rows) && t.rows.length > 0
+              ? t.rows.map((r) => ({
+                parameter: r.parameter || "",
+                values: { ...(r.values || {}) },
+              }))
+              : DEFAULT_SC_PARAMETERS.map((p) => ({
+                parameter: p,
+                values: {},
+              })),
+          }))
+        );
+      }
+
+      const imgs = Array.isArray(sc.images) && sc.images.length > 0
+        ? [...sc.images]
+        : sc.image
+          ? [sc.image]
+          : [];
+
+      setScExistingImages(imgs);
+      setSelectedExistingScId(sc._id);
+      // setScMode("create_separate");
+      setIsSizeChartLoaded(true);
+
+      // Keep your remaining existing code here
+    };
+
+  if (
+    typeof product.sizeChartId === "object" &&
+    product.sizeChartId._id
+  ) {
+    populateChart(product.sizeChartId);
+  } else {
+    getSizeChartById(existingScId)
+      .then((res) => {
+        populateChart(res.data?.data);
+      })
+      .catch((err) =>
+        console.error("Failed to load product size chart:", err)
+      );
+  }
+}, [product]);
 
   // const tableSizeChartId =
   //   typeof product?.sizeChartId === "object"
@@ -1029,61 +1115,151 @@ const handleSubmit = async (e) => {
   setSubmitting(true);
 
   try {
+//     let resolvedSizeChartId = null;
+// console.log("Submitting product with size chart mode:", scMode);
+//     // 1. If in "create_separate" mode, automatically sync sizes from variants and save the size chart!
+//     if (scMode === "create_separate") {
+//       const variantSizes = getProductVariantSizes();
+// console.log("Variant sizes collected for size chart:", variantSizes);
+// console.log("Variant_sc_tables:", scTables);
+
+//       const scFormData = new FormData();
+//       const scName = name.trim() ? `${name.trim()} Size Chart` : "Product Size Chart";
+//       scFormData.append("name", scName);
+//       scFormData.append("unit", scUnit);
+//       scFormData.append("description", `All measurements are in ${scUnit}`);
+//       scFormData.append("isActive", "true");
+//       if (categoryId) scFormData.append("categoryId", categoryId);
+//       if (product?._id) scFormData.append("productId", product._id);
+// // console.log("Preparing to submit size chart with tables:", scTables, "and variant sizes:", variantSizes);
+//       // Automatically ensure table sizes match the variant sizes if variants have sizes
+//       // const sanitizedTables = scTables.map((t) => ({
+//       //   tableName: t.tableName || "TOP",
+//       //   sizes: variantSizes.length > 0 ? variantSizes : (t.sizes?.length > 0 ? t.sizes : DEFAULT_SC_SIZES),
+//       //   rows: t.rows,
+//       //   image: t.image || (Array.isArray(t.images) ? t.images[0] : "") || "",
+//       //   images: Array.isArray(t.images) ? t.images : [],
+//       // }));
+
+//       // const sanitizedTables = scTables.map((t) => ({
+//       //   tableName: t.tableName || "TOP",
+
+//       //   // Preserve the admin's custom drag-and-drop order
+//       //   sizes:
+//       //     t.sizes?.length > 0
+//       //       ? [...t.sizes]
+//       //       : variantSizes.length > 0
+//       //         ? [...variantSizes]
+//       //         : [...DEFAULT_SC_SIZES],
+
+//       //   rows: t.rows.map((row) => ({
+//       //     ...row,
+//       //     values: { ...row.values },
+//       //   })),
+
+//       //   image:
+//       //     t.image ||
+//       //     (Array.isArray(t.images) ? t.images[0] : "") ||
+//       //     "",
+
+//       //   images: Array.isArray(t.images) ? [...t.images] : [],
+//       // }));
+//       const sanitizedTables = scTables.map((t) => ({
+//         tableName: t.tableName || "TOP",
+
+//         // Do not replace manually reordered sizes with variantSizes
+//         sizes:
+//           Array.isArray(t.sizes) && t.sizes.length > 0
+//             ? [...t.sizes]
+//             : [...variantSizes],
+
+//         rows: (t.rows || []).map((row) => ({
+//           parameter: row.parameter,
+//           values: { ...(row.values || {}) },
+//         })),
+
+//         image:
+//           t.image ||
+//           (Array.isArray(t.images) ? t.images[0] : "") ||
+//           "",
+
+//         images: Array.isArray(t.images) ? [...t.images] : [],
+//       }));
+
+// // scFormData.append("tables", JSON.stringify(sanitizedTables));
+//       // console.log("Sanitized Size Chart Tables for submission:", sanitizedTables);
+//       scFormData.append("tables", JSON.stringify(sanitizedTables));
+
+//       // Append kept existing guide images
+//       scFormData.append("existingImages", JSON.stringify(scExistingImages));
+//       if (scExistingImages[0]) {
+//         scFormData.append("image", scExistingImages[0]);
+//       }
+
+//       // Append new guide images (up to 5 images)
+//       scNewImageFiles.forEach((file) => {
+//         scFormData.append("images", file);
+//       });
+
+//       // Append section-level images (TOP, BOTTOM, etc.)
+//       scTables.forEach((_, tIndex) => {
+//         const files = scTableImageFiles[tIndex] || [];
+//         files.forEach((file) => {
+//           scFormData.append(`table_${tIndex}_images`, file);
+//         });
+//       });
+
+//       const existingScId =
+//         product?.sizeChartId?._id ||
+//         (typeof product?.sizeChartId === "string" ? product?.sizeChartId : null);
+
+//       if (existingScId) {
+//         await updateSizeChart(existingScId, scFormData);
+//         resolvedSizeChartId = existingScId;
+//       } else {
+//         const createRes = await createSizeChart(scFormData);
+//         resolvedSizeChartId = createRes?.data?.data?._id;
+//       }
+//     } else if (scMode === "select_existing") {
+//       resolvedSizeChartId = selectedExistingScId || null;
+//     } else {
+//       resolvedSizeChartId = null;
+//     }
+
     let resolvedSizeChartId = null;
 
-    // 1. If in "create_separate" mode, automatically sync sizes from variants and save the size chart!
+    // console.log("Submitting product with size chart mode:", scMode);
+
     if (scMode === "create_separate") {
+
+      // Prevent empty size chart creation
+      const validation = validateSizeChartMeasurements();
+
+      if (!validation.valid) {
+        toast.error(validation.message);
+        return;
+      }
+
       const variantSizes = getProductVariantSizes();
 
       const scFormData = new FormData();
-      const scName = name.trim() ? `${name.trim()} Size Chart` : "Product Size Chart";
+
+      const scName = name.trim()
+        ? `${name.trim()} Size Chart`
+        : "Product Size Chart";
+
       scFormData.append("name", scName);
       scFormData.append("unit", scUnit);
       scFormData.append("description", `All measurements are in ${scUnit}`);
       scFormData.append("isActive", "true");
+
       if (categoryId) scFormData.append("categoryId", categoryId);
       if (product?._id) scFormData.append("productId", product._id);
-// console.log("Preparing to submit size chart with tables:", scTables, "and variant sizes:", variantSizes);
-      // Automatically ensure table sizes match the variant sizes if variants have sizes
-      // const sanitizedTables = scTables.map((t) => ({
-      //   tableName: t.tableName || "TOP",
-      //   sizes: variantSizes.length > 0 ? variantSizes : (t.sizes?.length > 0 ? t.sizes : DEFAULT_SC_SIZES),
-      //   rows: t.rows,
-      //   image: t.image || (Array.isArray(t.images) ? t.images[0] : "") || "",
-      //   images: Array.isArray(t.images) ? t.images : [],
-      // }));
 
-      // const sanitizedTables = scTables.map((t) => ({
-      //   tableName: t.tableName || "TOP",
-
-      //   // Preserve the admin's custom drag-and-drop order
-      //   sizes:
-      //     t.sizes?.length > 0
-      //       ? [...t.sizes]
-      //       : variantSizes.length > 0
-      //         ? [...variantSizes]
-      //         : [...DEFAULT_SC_SIZES],
-
-      //   rows: t.rows.map((row) => ({
-      //     ...row,
-      //     values: { ...row.values },
-      //   })),
-
-      //   image:
-      //     t.image ||
-      //     (Array.isArray(t.images) ? t.images[0] : "") ||
-      //     "",
-
-      //   images: Array.isArray(t.images) ? [...t.images] : [],
-      // }));
       const sanitizedTables = scTables.map((t) => ({
         tableName: t.tableName || "TOP",
 
-        // Do not replace manually reordered sizes with variantSizes
-        sizes:
-          Array.isArray(t.sizes) && t.sizes.length > 0
-            ? [...t.sizes]
-            : [...variantSizes],
+        sizes: [...(t.sizes || [])],
 
         rows: (t.rows || []).map((row) => ({
           parameter: row.parameter,
@@ -1095,35 +1271,38 @@ const handleSubmit = async (e) => {
           (Array.isArray(t.images) ? t.images[0] : "") ||
           "",
 
-        images: Array.isArray(t.images) ? [...t.images] : [],
+        images: [...(t.images || [])],
       }));
 
-// scFormData.append("tables", JSON.stringify(sanitizedTables));
-      // console.log("Sanitized Size Chart Tables for submission:", sanitizedTables);
       scFormData.append("tables", JSON.stringify(sanitizedTables));
 
-      // Append kept existing guide images
-      scFormData.append("existingImages", JSON.stringify(scExistingImages));
+      scFormData.append(
+        "existingImages",
+        JSON.stringify(scExistingImages)
+      );
+
       if (scExistingImages[0]) {
         scFormData.append("image", scExistingImages[0]);
       }
 
-      // Append new guide images (up to 5 images)
       scNewImageFiles.forEach((file) => {
         scFormData.append("images", file);
       });
 
-      // Append section-level images (TOP, BOTTOM, etc.)
       scTables.forEach((_, tIndex) => {
         const files = scTableImageFiles[tIndex] || [];
+
         files.forEach((file) => {
           scFormData.append(`table_${tIndex}_images`, file);
         });
       });
 
+      // Update an already linked chart, otherwise create a new one.
       const existingScId =
         product?.sizeChartId?._id ||
-        (typeof product?.sizeChartId === "string" ? product?.sizeChartId : null);
+        (typeof product?.sizeChartId === "string"
+          ? product.sizeChartId
+          : null);
 
       if (existingScId) {
         await updateSizeChart(existingScId, scFormData);
@@ -1132,9 +1311,15 @@ const handleSubmit = async (e) => {
         const createRes = await createSizeChart(scFormData);
         resolvedSizeChartId = createRes?.data?.data?._id;
       }
+
     } else if (scMode === "select_existing") {
+
+      // Link only if an existing chart was actually selected.
       resolvedSizeChartId = selectedExistingScId || null;
+
     } else {
+
+      // No Size Chart selected.
       resolvedSizeChartId = null;
     }
 
@@ -1457,6 +1642,43 @@ const handleScRowDrop = (tableIndex, targetIndex, e) => {
 
 // console.log("scTables_data:", scTables);
 // console.log('scExistingImages:', scExistingImages);
+
+const validateSizeChartMeasurements = () => {
+  if (!scTables.length) {
+    return {
+      valid: false,
+      message: "Please add a size chart section."
+    };
+  }
+
+  for (const table of scTables) {
+    const sizes = table.sizes || [];
+    const rows = table.rows || [];
+
+    if (!sizes.length || !rows.length) {
+      return {
+        valid: false,
+        message: `Please add sizes and measurement rows in ${table.tableName}.`
+      };
+    }
+
+    // Every size column must have at least one measurement value.
+    const missingSizes = sizes.filter((size) =>
+      !rows.some((row) =>
+        String(row.values?.[size] ?? "").trim() !== ""
+      )
+    );
+
+    if (missingSizes.length) {
+      return {
+        valid: false,
+        message: `${table.tableName}: Enter measurement values for ${missingSizes.join(", ")}.`
+      };
+    }
+  }
+
+  return { valid: true };
+};
 
   return (
     <div className="prod-form-overlay">
