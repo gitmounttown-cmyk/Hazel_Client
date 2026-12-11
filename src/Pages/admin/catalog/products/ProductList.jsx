@@ -37,6 +37,7 @@ const ProductList = () => {
   const [showForm, setShowForm] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
   const [statusFilter, setStatusFilter] = useState("all");
+  const [deletingProductId, setDeletingProductId] = useState(null);
   // const [searchTerm, setSearchTerm] = useState("");
   // const [debouncedSearch, setDebouncedSearch] = useState("");
   
@@ -272,17 +273,26 @@ useEffect(() => {
   }, []);
 
   const handleDelete = async (id) => {
-    if (!window.confirm("Are you sure you want to delete/deactivate this product?")) {
-      return;
-    }
-    try {
-      await deleteProduct(id);
-      clearShopProductCache();
-      refresh();
-    } catch (err) {
-      alert(err?.response?.data?.message || "Failed to delete product");
-    }
-  };
+  if (!window.confirm("Are you sure you want to delete this product permanently?")) {
+    return;
+  }
+
+  try {
+    setDeletingProductId(id);
+
+    await deleteProduct(id);
+
+    // Remove deleted product immediately from local state
+    setProducts((prev) => prev.filter((product) => product._id !== id));
+
+    clearShopProductCache();
+
+  } catch (err) {
+    alert(err?.response?.data?.message || "Failed to delete product");
+  } finally {
+    setDeletingProductId(null);
+  }
+};
 
   const handleEdit = (product) => {
     setEditingProduct(product);
@@ -472,8 +482,9 @@ useEffect(() => {
                                 <button
                                   className="prod-icon-btn delete"
                                   onClick={() => handleDelete(product._id)}
+                                  disabled={deletingProductId === product._id}
                                 >
-                                  Delete
+                                   {deletingProductId === product._id ? "Deleting..." : "Delete"}
                                 </button>
                               </div>
                             </td>
